@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4e79">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="給与計算">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>給与・社保・税 かんたん計算</title>
+<link rel="apple-touch-icon" id="appleIcon">
+<style>
+:root{--main:#1f4e79;--sub:#e8f0f8;--line:#d0d7de;--ok:#1a7f37;--warn:#b35900;--bg:#f6f8fa}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;background:var(--bg);color:#222;font-size:16px;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--main);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;z-index:10}
+header h1{font-size:17px;margin:0}
+header small{opacity:.8;font-size:11px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:52px;z-index:9;-webkit-overflow-scrolling:touch}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:18px;padding:7px 13px;font-size:14px;color:#333}
+nav button.on{background:var(--main);color:#fff;border-color:var(--main)}
+main{max-width:760px;margin:0 auto;padding:12px}
+section{display:none}section.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--main)}
+label{display:block;font-size:13px;color:#555;margin:8px 0 3px}
+input,select{width:100%;font-size:17px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+input[type=checkbox]{width:auto;transform:scale(1.3);margin-right:8px}
+.chk{display:flex;align-items:center;font-size:14px;color:#333;margin:8px 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid #eee;text-align:left}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:bold;border-top:2px solid var(--main);font-size:16px}
+tr.big td{font-weight:bold;color:var(--main);font-size:18px}
+.note{font-size:12px;color:#666;line-height:1.6;margin-top:8px}
+.warn{color:var(--warn)}
+.pill{display:inline-block;background:var(--sub);color:var(--main);border-radius:10px;padding:2px 8px;font-size:12px;margin-left:4px}
+.btn{display:inline-block;background:var(--main);color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:15px;margin:6px 6px 0 0}
+.btn.gray{background:#6e7781}
+.month{border-left:4px solid var(--line);padding:4px 10px;margin:10px 0}
+.month.now{border-left-color:var(--warn);background:#fff8f0}
+.month h3{margin:0 0 4px;font-size:15px}
+.month .chk{margin:4px 0;font-size:14px}
+.month .chk span{line-height:1.4}
+.done span{text-decoration:line-through;color:#999}
+/* 源泉徴収票 */
+.slip{border:2px solid #333;padding:10px;font-size:13px}
+.slip h3{text-align:center;margin:0 0 8px;font-size:16px}
+.slip table td{border:1px solid #999;padding:5px}
+@media print{header,nav,.noprint{display:none!important}section{display:none!important}#t-slip{display:block!important}body{background:#fff}.card{border:none}}
+</style>
+</head>
+<body>
+<header><h1>給与・社保・税 かんたん計算</h1><small>令和8年（2026年）の料率／協会けんぽ愛知・農林水産業の雇用保険 初期設定</small></header>
+<nav id="nav">
+<button data-t="t-month" class="on">毎月の給与</button>
+<button data-t="t-bonus">賞与</button>
+<button data-t="t-std">標準報酬</button>
+<button data-t="t-jumin">住民税</button>
+<button data-t="t-nencho">年末調整</button>
+<button data-t="t-slip">源泉徴収票</button>
+<button data-t="t-retire">退職金</button>
+<button data-t="t-cal">年間予定</button>
+<button data-t="t-set">設定</button>
+</nav>
+<main>
+
+<!-- ===== 毎月の給与 ===== -->
+<section id="t-month" class="on">
+<div class="card"><h2>入力</h2>
+<div class="row">
+<div><label>課税支給額（基本給＋残業等）</label><input id="m_pay" type="number" inputmode="numeric" data-save placeholder="250000"></div>
+<div><label>非課税の通勤手当</label><input id="m_commute" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<div class="row">
+<div><label>年齢区分</label><select id="m_age" data-save>
+<option value="u40">40歳未満</option><option value="40">40〜64歳（介護保険あり）</option>
+<option value="65">65〜69歳</option><option value="70">70〜74歳（厚生年金なし）</option>
+<option value="75">75歳以上（健保・年金なし）</option></select></div>
+<div><label>扶養の人数（源泉控除対象）</label><input id="m_dep" type="number" inputmode="numeric" data-save value="0"></div>
+</div>
+<div class="row">
+<div><label>標準報酬月額（空欄＝自動判定）</label><input id="m_std" type="number" inputmode="numeric" data-save placeholder="自動"></div>
+<div><label>住民税（特別徴収の月額）</label><input id="m_jumin" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<div class="row">
+<div><label>雇用保険</label><select id="m_koyo" data-save><option value="1">加入</option><option value="0">未加入</option></select></div>
+<div><label>その他控除（寮費・食費など）</label><input id="m_other" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<label class="chk"><input type="checkbox" id="m_otsu" data-save>扶養控除等申告書が未提出（乙欄）</label>
+</div>
+<div class="card"><h2>本人の控除と手取り</h2><table id="m_out"></table>
+<div class="note" id="m_note"></div></div>
+<div class="card"><h2>会社負担（参考）</h2><table id="m_corp"></table></div>
+</section>
+
+<!-- ===== 賞与 ===== -->
+<section id="t-bonus">
+<div class="card"><h2>入力</h2>
+<div class="row">
+<div><label>賞与の支給額</label><input id="b_pay" type="number" inputmode="numeric" data-save placeholder="300000"></div>
+<div><label>前月の社保控除後の給与</label><input id="b_prev" type="number" inputmode="numeric" data-save placeholder="210000"></div>
+</div>
+<div class="row">
+<div><label>年齢区分</label><select id="b_age" data-save>
+<option value="u40">40歳未満</option><option value="40">40〜64歳（介護保険あり）</option>
+<option value="65">65〜69歳</option><option value="70">70〜74歳（厚生年金なし）</option>
+<option value="75">75歳以上</option></select></div>
+<div><label>扶養の人数</label><input id="b_dep" type="number" inputmode="numeric" data-save value="0"></div>
+</div>
+<div class="row">
+<div><label>雇用保険</label><select id="b_koyo" data-save><option value="1">加入</option><option value="0">未加入</option></select></div>
+<div><label>今年度の標準賞与額の累計（健保）</label><input id="b_cum" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<label class="chk"><input type="checkbox" id="b_otsu" data-save>扶養控除等申告書が未提出（乙欄）</label>
+</div>
+<div class="card"><h2>賞与の控除と手取り</h2><table id="b_out"></table><div class="note" id="b_note"></div></div>
+</section>
+
+<!-- ===== 標準報酬 ===== -->
+<section id="t-std">
+<div class="card"><h2>算定基礎届（4〜6月の報酬）</h2>
+<div class="note" style="margin-top:0">通勤手当・残業代も含めた総支給。支払基礎日数17日未満の月は空欄に。</div>
+<div class="row3">
+<div><label>4月</label><input id="s_4" type="number" inputmode="numeric" data-save></div>
+<div><label>5月</label><input id="s_5" type="number" inputmode="numeric" data-save></div>
+<div><label>6月</label><input id="s_6" type="number" inputmode="numeric" data-save></div>
+</div>
+<label>今の標準報酬月額（月変判定用・任意）</label><input id="s_cur" type="number" inputmode="numeric" data-save placeholder="例 240000">
+</div>
+<div class="card"><h2>判定結果</h2><table id="s_out"></table><div class="note" id="s_note"></div></div>
+<div class="card"><h2>標準報酬月額表（健保／厚年）</h2><div style="max-height:320px;overflow:auto"><table id="s_table"></table></div></div>
+</section>
+
+<!-- ===== 住民税 ===== -->
+<section id="t-jumin">
+<div class="card"><h2>① 決定通知の年税額 → 月割り</h2>
+<label>年税額（特別徴収税額決定通知書の金額）</label><input id="j_year" type="number" inputmode="numeric" data-save placeholder="120000">
+<table id="j_split" style="margin-top:8px"></table>
+<div class="note">6月分に端数をまとめ、7月〜翌5月は100円未満切り捨ての同額です（市町村の通知書の金額が正です）。</div>
+</div>
+<div class="card"><h2>② 来年度（令和9年度）の住民税の目安</h2>
+<div class="note" style="margin-top:0">「年末調整」タブに入力した内容を使って計算します。</div>
+<button class="btn" id="j_calc">年末調整の入力から計算</button>
+<table id="j_out" style="margin-top:8px"></table>
+<div class="note">令和9年度は給与所得控除の最低額が74万円、扶養の所得要件が62万円に変わります。均等割と非課税ラインは「設定」で変更できます。あくまで目安で、実際は田原市の決定通知で確定します。</div>
+</div>
+</section>
+
+<!-- ===== 年末調整 ===== -->
+<section id="t-nencho">
+<div class="card"><h2>収入と源泉徴収済み額</h2>
+<div class="row">
+<div><label>年間の給与・賞与（課税分の合計）</label><input id="n_income" type="number" inputmode="numeric" data-save placeholder="3000000"></div>
+<div><label>年間に源泉徴収した所得税</label><input id="n_withheld" type="number" inputmode="numeric" data-save placeholder="60000"></div>
+</div>
+<div class="row">
+<div><label>年間の社会保険料（給与天引き分）</label><input id="n_social" type="number" inputmode="numeric" data-save placeholder="450000"></div>
+<div><label>国民年金・iDeCo等（本人払い）</label><input id="n_social2" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<label>給与以外の所得（あれば）</label><input id="n_other" type="number" inputmode="numeric" data-save placeholder="0">
+</div>
+<div class="card"><h2>家族</h2>
+<div class="row">
+<div><label>配偶者の合計所得（万円・いなければ空欄）</label><input id="n_sp" type="number" inputmode="decimal" data-save placeholder="空欄＝なし"></div>
+<div><label class="chk" style="margin-top:28px"><input type="checkbox" id="n_spOld" data-save>配偶者が70歳以上</label></div>
+</div>
+<div class="row">
+<div><label>一般の扶養（16〜18歳・23〜69歳）</label><input id="n_d1" type="number" inputmode="numeric" data-save value="0"></div>
+<div><label>特定扶養（19〜22歳）</label><input id="n_d2" type="number" inputmode="numeric" data-save value="0"></div>
+</div>
+<div class="row">
+<div><label>老人扶養（70歳以上・別居）</label><input id="n_d3" type="number" inputmode="numeric" data-save value="0"></div>
+<div><label>同居老親（70歳以上・同居の親）</label><input id="n_d4" type="number" inputmode="numeric" data-save value="0"></div>
+</div>
+<label>特定親族（19〜22歳で所得62万超123万以下）の所得（万円・カンマ区切り）</label><input id="n_tok" type="text" data-save placeholder="例 80,100">
+<label class="chk"><input type="checkbox" id="n_u23" data-save>23歳未満の扶養親族がいる（生命保険料の特例）</label>
+<div class="row3">
+<div><label>障害者（人）</label><input id="n_h1" type="number" inputmode="numeric" data-save value="0"></div>
+<div><label>特別障害者</label><input id="n_h2" type="number" inputmode="numeric" data-save value="0"></div>
+<div><label>同居特別障害</label><input id="n_h3" type="number" inputmode="numeric" data-save value="0"></div>
+</div>
+<div class="row">
+<div><label>本人の区分</label><select id="n_self" data-save>
+<option value="">該当なし</option><option value="kafu">寡婦</option><option value="hitori">ひとり親</option>
+<option value="kinro">勤労学生</option><option value="sho">本人が障害者</option><option value="toku">本人が特別障害者</option></select></div>
+<div><label class="chk" style="margin-top:28px"><input type="checkbox" id="n_adj" data-save>所得金額調整控除の対象</label></div>
+</div>
+</div>
+<div class="card"><h2>保険料・ローン（年間の支払額）</h2>
+<div class="row">
+<div><label>一般生命保険（新）</label><input id="n_li1" type="number" inputmode="numeric" data-save placeholder="0"></div>
+<div><label>一般生命保険（旧）</label><input id="n_li1o" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<div class="row">
+<div><label>介護医療保険</label><input id="n_li2" type="number" inputmode="numeric" data-save placeholder="0"></div>
+<div><label>個人年金保険（新）</label><input id="n_li3" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<div class="row">
+<div><label>個人年金保険（旧）</label><input id="n_li3o" type="number" inputmode="numeric" data-save placeholder="0"></div>
+<div><label>地震保険料</label><input id="n_eq" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<label>住宅借入金等特別控除の額（控除証明書の金額）</label><input id="n_loan" type="number" inputmode="numeric" data-save placeholder="0">
+</div>
+<div class="card"><h2>年末調整の結果</h2><table id="n_out"></table><div class="note" id="n_note"></div></div>
+</section>
+
+<!-- ===== 源泉徴収票 ===== -->
+<section id="t-slip">
+<div class="card noprint"><h2>記載用の情報</h2>
+<div class="row">
+<div><label>氏名</label><input id="p_name" type="text" data-save></div>
+<div><label>年分</label><input id="p_year" type="number" data-save value="2026"></div>
+</div>
+<label>支払者（会社名）</label><input id="p_corp" type="text" data-save>
+<div class="note">金額は「年末調整」タブの結果から自動で入ります。提出用の正式な様式は国税庁の様式を使ってください（これは確認・下書き用です）。</div>
+<button class="btn" onclick="window.print()">印刷する</button>
+</div>
+<div class="card"><div class="slip" id="p_out"></div></div>
+</section>
+
+<!-- ===== 退職金 ===== -->
+<section id="t-retire">
+<div class="card"><h2>入力</h2>
+<div class="row">
+<div><label>退職金の額</label><input id="r_pay" type="number" inputmode="numeric" data-save placeholder="5000000"></div>
+<div><label>勤続年数（1年未満は切り上げ）</label><input id="r_year" type="number" inputmode="numeric" data-save placeholder="15"></div>
+</div>
+<label class="chk"><input type="checkbox" id="r_noform" data-save>「退職所得の受給に関する申告書」の提出なし</label>
+</div>
+<div class="card"><h2>税額</h2><table id="r_out"></table>
+<div class="note">役員等で勤続5年以下・障害退職などの特例は含みません。</div></div>
+</section>
+
+<!-- ===== 年間予定 ===== -->
+<section id="t-cal">
+<div class="card"><h2>給与・労務の年間予定 <span class="pill" id="c_year"></span></h2>
+<div class="note" style="margin-top:0">チェックはこの端末に保存されます。今月はオレンジ色です。</div>
+<div id="c_list"></div>
+<button class="btn gray" id="c_reset">今年のチェックを全部外す</button>
+</div>
+</section>
+
+<!-- ===== 設定 ===== -->
+<section id="t-set">
+<div class="card"><h2>料率の設定</h2><div id="set_form"></div>
+<button class="btn" id="set_save">保存</button><button class="btn gray" id="set_reset">初期値に戻す</button>
+<div class="note">初期値：協会けんぽ愛知 令和8年3月分〜（健保9.93%・介護1.62%）、子ども・子育て支援金0.23%（令和8年4月分〜）、厚生年金18.3%、雇用保険 農林水産の事業（令和8年4月〜 本人6/1000・会社9.5/1000）。料率が変わったらここを直すだけで全タブに反映されます。</div>
+</div>
+<div class="card"><h2>来年の注意</h2>
+<div class="note" style="margin-top:0">令和9年（2027年）1月の給与から、防衛特別所得税が加わった新しい源泉徴収税額表に変わります。このアプリの月々の源泉税は令和8年分の計算式です。1月の給与の前にアップグレードしてください。</div>
+</div>
+</section>
+</main>
+
+<script>
+/* ===== 共通 ===== */
+const $=id=>document.getElementById(id);
+const v=id=>{const e=$(id);if(!e)return 0;const x=parseFloat(e.value);return isNaN(x)?0:x};
+const yen=n=>(Math.round(n)).toLocaleString('ja-JP')+' 円';
+const row=(a,b,c='')=>`<tr class="${c}"><td>${a}</td><td class="n">${b}</td></tr>`;
+const DEF={health:9.93,care:1.62,support:0.23,pension:18.3,kodomo:0.36,empE:6,empR:9.5,rousai:13,kintou:5500,hikazei:45,kyuchiRate:1};
+const LABEL={health:'健康保険料率（%）',care:'介護保険料率（%）',support:'子ども・子育て支援金率（%）',pension:'厚生年金保険料率（%）',kodomo:'子ども・子育て拠出金率（%・会社のみ）',empE:'雇用保険 本人負担（/1000）',empR:'雇用保険 会社負担（/1000）',rousai:'労災保険率（/1000・会社のみ）',kintou:'住民税 均等割＋森林環境税（円）',hikazei:'住民税 非課税ライン（単身・合計所得 万円）',kyuchiRate:'住民税 級地係数（1級地=1, 2級地=0.9, 3級地=0.8）'};
+let S=Object.assign({},DEF,JSON.parse(localStorage.getItem('kk_set')||'{}'));
+
+// 社保の本人負担の端数：50銭以下切捨て、50銭超切上げ
+function half(x){x=Math.round(x*100)/100;const f=Math.floor(x);return (x-f)<=0.5?f:f+1}
+
+/* ===== 標準報酬月額表 ===== */
+const STD=[58,68,78,88,98,104,110,118,126,134,142,150,160,170,180,190,200,220,240,260,280,300,320,340,360,380,410,440,470,500,530,560,590,620,650,680,710,750,790,830,880,930,980,1030,1090,1150,1210,1270,1330,1390].map(x=>x*1000);
+const UP=[63,73,83,93,101,107,114,122,130,138,146,155,165,175,185,195,210,230,250,270,290,310,330,350,370,395,425,455,485,515,545,575,605,635,665,695,730,770,810,855,905,955,1005,1055,1115,1175,1235,1295,1355,Infinity].map(x=>x*1000);
+function grade(pay){let i=UP.findIndex(u=>pay<u);return i}
+function stdOf(pay){const i=grade(pay);const pi=Math.min(Math.max(i,3),34);return{hg:i+1,h:STD[i],pg:pi-2,p:STD[pi]}}
+function stdFromValue(s){let i=STD.indexOf(s);if(i<0)i=grade(s);const pi=Math.min(Math.max(i,3),34);return{hg:i+1,h:STD[i],pg:pi-2,p:STD[pi]}}
+
+/* ===== 源泉徴収 月額（令和8年分 電算機計算の特例・甲欄） ===== */
+function taxMonthly(A,n){
+  A=Math.floor(A);if(A<=0)return 0;
+  let k;if(A<=158333)k=54167;else if(A<300000)k=Math.ceil(A*0.3+6667);else if(A<550000)k=Math.ceil(A*0.2+36667);else if(A<=708330)k=Math.ceil(A*0.1+91667);else k=162500;
+  let b;if(A<=2120833)b=48334;else if(A<=2162499)b=40000;else if(A<=2204166)b=26667;else if(A<=2245833)b=13334;else b=0;
+  const B=A-k-b-31667*n;if(B<=0)return 0;
+  let t;
+  if(B<=162500)t=B*0.05105;else if(B<=275000)t=B*0.10210-8296;else if(B<=579166)t=B*0.20420-36374;
+  else if(B<=750000)t=B*0.23483-54113;else if(B<=1500000)t=B*0.33693-130688;else if(B<=3333333)t=B*0.40840-237893;else t=B*0.45945-408061;
+  return Math.max(0,Math.round(t/10)*10);
+}
+/* ===== 賞与の算出率（令和8年分） ===== */
+const BR=[0,2.042,4.084,6.126,8.168,10.210,12.252,14.294,16.336,18.378,20.420,22.462,24.504,26.546,28.588,30.630,32.672,35.735,38.798,41.861,45.945];
+const BC=[
+[82,94,260,309,342,372,402,433,520,605,684,715,752,795,854,922,1318,1521,2621,3495],
+[107,250,289,346,373,401,430,463,520,621,705,739,778,821,882,952,1342,1526,2645,3527],
+[143,276,321,377,400,426,457,492,525,636,728,764,804,848,910,983,1367,1526,2669,3559],
+[181,300,354,405,424,452,484,517,550,651,751,788,830,876,938,1013,1391,1538,2693,3590],
+[218,300,387,431,452,477,509,540,577,666,774,813,856,903,966,1044,1416,1555,2716,3622],
+[251,304,412,457,479,503,531,564,604,681,798,838,881,930,994,1074,1440,1555,2740,3654],
+[284,343,438,483,505,527,553,589,630,697,821,862,907,957,1022,1104,1464,1555,2764,3685],
+[317,383,463,508,529,552,578,614,657,708,845,887,933,985,1051,1135,1489,1583,2788,3717]];
+function bonusRate(prev,n,otsu){
+  if(otsu){if(prev<224000)return 10.21;if(prev<295000)return 20.42;if(prev<527000)return 30.63;if(prev<1118000)return 38.798;return 45.945}
+  const c=BC[Math.min(Math.max(n,0),7)];const i=c.findIndex(u=>prev<u*1000);return BR[i<0?20:i];
+}
+
+/* ===== 社会保険（本人・会社） ===== */
+function social(stdH,stdP,age,base,koyo){
+  const careOn=age==='40', hOn=age!=='75', pOn=(age==='u40'||age==='40'||age==='65');
+  const hRate=S.health+S.support+(careOn?S.care:0);
+  const hEmp=hOn?half(stdH*hRate/100/2):0, hAll=hOn?Math.floor(stdH*hRate/100):0;
+  const pEmp=pOn?half(stdP*S.pension/100/2):0, pAll=pOn?Math.floor(stdP*S.pension/100):0;
+  const eEmp=koyo?half(base*S.empE/1000):0;
+  return{hEmp,hCorp:hAll-hEmp,pEmp,pCorp:pAll-pEmp,eEmp,eCorp:koyo?Math.floor(base*S.empR/1000):0,hRate,careOn,hOn,pOn,
+    kodomo:pOn?Math.floor(stdP*S.kodomo/100):0,rousai:Math.floor(base*S.rousai/1000)};
+}
+
+/* ===== 毎月の給与 ===== */
+function calcMonth(){
+  const pay=v('m_pay'),com=v('m_commute'),age=$('m_age').value,dep=v('m_dep'),koyo=$('m_koyo').value==='1';
+  const total=pay+com;
+  const sd=v('m_std')>0?stdFromValue(v('m_std')):stdOf(total);
+  const s=social(sd.h,sd.p,age,total,koyo);
+  const soc=s.hEmp+s.pEmp+s.eEmp;
+  const A=pay-soc;
+  let tax,taxNote='';
+  if($('m_otsu').checked){tax=null;taxNote='<span class="warn">乙欄は税額表で確認してください（このアプリは甲欄のみ自動計算）。</span>'}
+  else tax=taxMonthly(A,dep);
+  const jum=v('m_jumin'),oth=v('m_other');
+  const ded=soc+(tax||0)+jum+oth;
+  $('m_out').innerHTML=
+    row('総支給（通勤手当含む）',yen(total))+
+    row(`健康保険${s.careOn?'＋介護':''}＋支援金 <span class="pill">${sd.hg}等級 ${sd.h.toLocaleString()}</span>`,yen(s.hEmp))+
+    row(`厚生年金 <span class="pill">${s.pOn?sd.pg+'等級':'対象外'}</span>`,yen(s.pEmp))+
+    row('雇用保険',yen(s.eEmp))+
+    row('社保控除後の給与（課税対象）',yen(A))+
+    row('所得税（源泉）',tax===null?'—':yen(tax))+
+    row('住民税',yen(jum))+row('その他控除',yen(oth))+
+    row('控除合計',yen(ded),'tot')+row('差引支給額（手取り）',yen(total-ded),'big');
+  $('m_note').innerHTML=`健保の料率 ${s.hRate.toFixed(2)}%（労使折半）。所得税は令和8年分の電算機計算の特例による額で、税額表と数円違う場合があります。標準報酬月額は通常、算定基礎届・月額変更で決まった額を入れてください（空欄だと今月の総支給から仮判定）。${taxNote}`;
+  $('m_corp').innerHTML=row('健康保険・介護・支援金',yen(s.hCorp))+row('厚生年金',yen(s.pCorp))+row('子ども・子育て拠出金',yen(s.kodomo))+row('雇用保険',yen(s.eCorp))+row('労災保険（目安）',yen(s.rousai))+row('会社負担 合計',yen(s.hCorp+s.pCorp+s.kodomo+s.eCorp+s.rousai),'tot');
+}
+
+/* ===== 賞与 ===== */
+function calcBonus(){
+  const pay=v('b_pay'),prev=v('b_prev'),age=$('b_age').value,dep=v('b_dep'),koyo=$('b_koyo').value==='1',cum=v('b_cum');
+  let stdB=Math.floor(pay/1000)*1000;
+  const hB=Math.max(0,Math.min(stdB,5730000-cum)), pB=Math.min(stdB,1500000);
+  const s=social(hB,pB,age,pay,koyo);
+  const soc=s.hEmp+s.pEmp+s.eEmp;
+  const rate=bonusRate(prev,dep,$('b_otsu').checked);
+  const tax=Math.floor((pay-soc)*rate/100);
+  $('b_out').innerHTML=row('賞与支給額',yen(pay))+row('標準賞与額',yen(stdB))+
+    row('健康保険'+(s.careOn?'＋介護':'')+'＋支援金',yen(s.hEmp))+row('厚生年金',yen(s.pEmp))+row('雇用保険',yen(s.eEmp))+
+    row(`所得税 <span class="pill">算出率 ${rate}%</span>`,yen(tax))+
+    row('控除合計',yen(soc+tax),'tot')+row('差引支給額',yen(pay-soc-tax),'big');
+  $('b_note').innerHTML='標準賞与額の上限：健保は年度累計573万円、厚生年金は1回150万円。前月に給与がない場合や、賞与が前月給与の10倍を超える場合は別の計算になります。支給から5日以内に「賞与支払届」を出します。';
+}
+
+/* ===== 標準報酬 ===== */
+function calcStd(){
+  const ms=['s_4','s_5','s_6'].map(v).filter(x=>x>0);
+  if(!ms.length){$('s_out').innerHTML=row('4〜6月の報酬を入力してください','');$('s_note').textContent='';return}
+  const avg=Math.floor(ms.reduce((a,b)=>a+b,0)/ms.length);const sd=stdOf(avg);
+  let h=row('平均報酬月額',yen(avg))+row('健康保険',`${sd.hg}等級 ${sd.h.toLocaleString()}円`)+row('厚生年金',`${sd.pg}等級 ${sd.p.toLocaleString()}円`,'big');
+  let note='9月分（10月支給の給与天引き）から新しい標準報酬月額になります。7月1日〜10日に算定基礎届を提出。';
+  const cur=v('s_cur');
+  if(cur>0){const ci=stdFromValue(cur).hg;const diff=sd.hg-ci;
+    h+=row('今の等級との差',(diff>0?'+':'')+diff+' 等級');
+    if(Math.abs(diff)>=2)note+='<br><b class="warn">固定的賃金の変動による3か月平均なら、2等級以上の差なので「月額変更届」（随時改定）の対象です。</b>';}
+  $('s_out').innerHTML=h;$('s_note').innerHTML=note;
+}
+function stdTable(){
+  let h='<tr><th>等級</th><th>標準報酬</th><th>報酬月額</th></tr>';
+  STD.forEach((s,i)=>{const lo=i?UP[i-1]:0;const pg=(i>=3&&i<=34)?`（厚年${i-2}）`:'';
+    h+=`<tr><td>${i+1}${pg}</td><td class="n">${s.toLocaleString()}</td><td class="n">${lo.toLocaleString()}〜${UP[i]===Infinity?'':(UP[i]-1).toLocaleString()}</td></tr>`});
+  $('s_table').innerHTML=h;
+}
+
+/* ===== 年末調整（令和8年分） ===== */
+function kyuyoShotoku(R){ // 令和8・9年分 給与所得
+  R=Math.floor(R);
+  if(R<741000)return 0;
+  if(R<2191000)return R-740000;
+  if(R<2193000)return 1451000;if(R<2196000)return 1453000;if(R<2200000)return 1456000;
+  const A=Math.floor(R/4/1000)*1000;
+  if(R<3600000)return Math.floor(A*2.8-80000);
+  if(R<6600000)return Math.floor(A*3.2-440000);
+  if(R<8500000)return Math.floor(R*0.9-1100000);
+  return R-1950000;
+}
+function kiso(g){if(g<=4890000)return 1040000;if(g<=6550000)return 670000;if(g<=23500000)return 620000;if(g<=24000000)return 480000;if(g<=24500000)return 320000;if(g<=25000000)return 160000;return 0}
+function lifeNew(x,special){if(special){if(x<=30000)return x;if(x<=60000)return Math.ceil(x/2+15000);if(x<=120000)return Math.ceil(x/4+30000);return 60000}
+  if(x<=20000)return x;if(x<=40000)return Math.ceil(x/2+10000);if(x<=80000)return Math.ceil(x/4+20000);return 40000}
+function lifeOld(x){if(x<=25000)return x;if(x<=50000)return Math.ceil(x/2+12500);if(x<=100000)return Math.ceil(x/4+25000);return 50000}
+function lifeCombo(nw,old,special){const nd=lifeNew(nw,special),od=lifeOld(old);const cap=special?60000:40000;
+  if(nw>0&&old>0)return Math.max(od,Math.min(nd+od,cap));return old>0?od:nd}
+function rateTax(t){t=Math.floor(t/1000)*1000;if(t<=0)return 0;
+  if(t<=1950000)return t*0.05;if(t<=3300000)return t*0.1-97500;if(t<=6950000)return t*0.2-427500;
+  if(t<=9000000)return t*0.23-636000;if(t<=18000000)return t*0.33-1536000;if(t<=40000000)return t*0.40-2796000;return t*0.45-4796000}
+function spouseDed(self,sp,old){ // 所得税（円）
+  if(sp===null||self>10000000)return{kind:'',d:0};
+  const col=self<=9000000?0:self<=9500000?1:2;
+  if(sp<=620000){const t=old?[480000,320000,160000]:[380000,260000,130000];return{kind:'配偶者控除',d:t[col]}}
+  const tb=[[950000,380000,260000,130000],[1000000,360000,240000,120000],[1050000,310000,210000,110000],[1100000,260000,180000,90000],[1150000,210000,140000,70000],[1200000,160000,110000,60000],[1250000,110000,80000,40000],[1300000,60000,40000,20000],[1330000,30000,20000,10000]];
+  for(const r of tb)if(sp<=r[0])return{kind:'配偶者特別控除',d:r[col+1]};return{kind:'',d:0}
+}
+function tokuteiDed(inc){const tb=[[850000,630000],[900000,610000],[950000,510000],[1000000,410000],[1050000,310000],[1100000,210000],[1150000,110000],[1200000,60000],[1230000,30000]];
+  if(inc<=620000)return 0;for(const r of tb)if(inc<=r[0])return r[1];return 0}
+function nenchoInputs(){
+  const spRaw=$('n_sp').value.trim();
+  return{R:v('n_income'),withheld:v('n_withheld'),social:v('n_social'),social2:v('n_social2'),other:v('n_other'),
+    sp:spRaw===''?null:parseFloat(spRaw)*10000,spOld:$('n_spOld').checked,
+    d1:v('n_d1'),d2:v('n_d2'),d3:v('n_d3'),d4:v('n_d4'),
+    tok:$('n_tok').value.split(/[,、\s]+/).map(parseFloat).filter(x=>!isNaN(x)).map(x=>x*10000),
+    u23:$('n_u23').checked,h1:v('n_h1'),h2:v('n_h2'),h3:v('n_h3'),self:$('n_self').value,adj:$('n_adj').checked,
+    li1:v('n_li1'),li1o:v('n_li1o'),li2:v('n_li2'),li3:v('n_li3'),li3o:v('n_li3o'),eq:v('n_eq'),loan:v('n_loan')}
+}
+let NEN=null;
+function calcNencho(){
+  const I=nenchoInputs();
+  let ks=kyuyoShotoku(I.R);
+  let adj=0;if(I.adj&&I.R>8500000)adj=Math.ceil((Math.min(I.R,10000000)-8500000)*0.1);
+  ks=Math.max(0,ks-adj);
+  const goukei=ks+I.other;
+  const soc=I.social+I.social2;
+  const life=Math.min(120000,lifeCombo(I.li1,I.li1o,I.u23)+lifeNew(I.li2,false)+lifeCombo(I.li3,I.li3o,false));
+  const eq=Math.min(50000,I.eq);
+  const sp=spouseDed(goukei,I.sp,I.spOld);
+  const fuyo=I.d1*380000+I.d2*630000+I.d3*480000+I.d4*580000;
+  const tok=I.tok.reduce((a,x)=>a+tokuteiDed(x),0);
+  const sho=I.h1*270000+I.h2*400000+I.h3*750000+({kafu:270000,hitori:350000,kinro:270000,sho:270000,toku:400000}[I.self]||0);
+  const ki=kiso(goukei);
+  const dedTotal=soc+life+eq+sp.d+fuyo+tok+sho+ki;
+  const taxable=Math.max(0,Math.floor((ks-dedTotal)/1000)*1000);
+  const sanshutsu=Math.floor(rateTax(taxable));
+  const afterLoan=Math.max(0,sanshutsu-I.loan);
+  const nentax=Math.floor(afterLoan*1.021/100)*100;
+  const diff=I.withheld-nentax;
+  NEN={I,ks,adj,soc,life,eq,sp,fuyo,tok,sho,ki,dedTotal,taxable,sanshutsu,nentax,diff,goukei,
+    deps:I.d1+I.d2+I.d3+I.d4,loanUsed:Math.min(I.loan,sanshutsu)};
+  $('n_out').innerHTML=
+    row('給与収入',yen(I.R))+row('給与所得控除後の金額',yen(ks))+(adj?row('（所得金額調整控除）',yen(adj)):'')+
+    row('社会保険料等控除',yen(soc))+row('生命保険料控除',yen(life))+row('地震保険料控除',yen(eq))+
+    row(sp.kind||'配偶者（特別）控除',yen(sp.d))+row('扶養控除',yen(fuyo))+(tok?row('特定親族特別控除',yen(tok)):'')+
+    row('障害者・寡婦・ひとり親等',yen(sho))+row('基礎控除',yen(ki))+
+    row('所得控除の合計',yen(dedTotal),'tot')+
+    row('課税給与所得金額',yen(taxable))+row('算出所得税額',yen(sanshutsu))+row('住宅ローン控除',yen(NEN.loanUsed))+
+    row('年調年税額（復興税込み）',yen(nentax),'tot')+row('源泉徴収済み',yen(I.withheld))+
+    row(diff>=0?'還付する額（超過額）':'追加で徴収する額（不足額）',yen(Math.abs(diff)),'big');
+  $('n_note').innerHTML='令和8年分の改正（基礎控除最大104万円・給与所得控除最低74万円・扶養の所得要件62万円・23歳未満扶養の生命保険料特例）を反映。住宅ローン控除で引ききれない分は住民税から控除されます。';
+  renderSlip();
+}
+
+/* ===== 源泉徴収票 ===== */
+function renderSlip(){
+  if(!NEN){$('p_out').innerHTML='年末調整タブで計算すると表示されます。';return}
+  const N=NEN;const y=v('p_year')||2026;const reiwa=y-2018;
+  $('p_out').innerHTML=`<h3>令和${reiwa}年分 給与所得の源泉徴収票（確認用）</h3>
+  <table>
+  <tr><td>受給者</td><td colspan="3">${esc($('p_name').value)}</td></tr>
+  <tr><td>支払金額</td><td class="n">${N.I.R.toLocaleString()}</td><td>給与所得控除後</td><td class="n">${N.ks.toLocaleString()}</td></tr>
+  <tr><td>所得控除の額の合計額</td><td class="n">${N.dedTotal.toLocaleString()}</td><td>源泉徴収税額</td><td class="n">${N.nentax.toLocaleString()}</td></tr>
+  <tr><td>社会保険料等の金額</td><td class="n">${N.soc.toLocaleString()}</td><td>生命保険料の控除額</td><td class="n">${N.life.toLocaleString()}</td></tr>
+  <tr><td>地震保険料の控除額</td><td class="n">${N.eq.toLocaleString()}</td><td>住宅借入金等特別控除</td><td class="n">${N.loanUsed.toLocaleString()}</td></tr>
+  <tr><td>${N.sp.kind||'配偶者（特別）控除'}</td><td class="n">${N.sp.d.toLocaleString()}</td><td>基礎控除の額</td><td class="n">${N.ki.toLocaleString()}</td></tr>
+  <tr><td>扶養親族の数</td><td colspan="3">特定 ${N.I.d2}人／老人 ${N.I.d3+N.I.d4}人（うち同居老親 ${N.I.d4}）／その他 ${N.I.d1}人</td></tr>
+  <tr><td>支払者</td><td colspan="3">${esc($('p_corp').value)}</td></tr>
+  </table><div class="note">※確認・下書き用。提出は国税庁様式または給与ソフトで作成してください。</div>`;
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+/* ===== 住民税 ===== */
+function splitJumin(){
+  const y=v('j_year');if(!y){$('j_split').innerHTML='';return}
+  const m=Math.floor(y/12/100)*100;const jun=y-m*11;
+  $('j_split').innerHTML=row('6月分',yen(jun))+row('7月〜翌年5月（各月）',yen(m))+row('年税額',yen(y),'tot');
+}
+function calcJumin(){
+  calcNencho();const N=NEN,I=N.I;
+  const ks=N.ks,g=N.goukei;
+  const lN=x=>x<=12000?x:x<=32000?Math.ceil(x/2+6000):x<=56000?Math.ceil(x/4+14000):28000;
+  const lO=x=>x<=15000?x:x<=40000?Math.ceil(x/2+7500):x<=70000?Math.ceil(x/4+17500):35000;
+  const lc=(n,o)=>(n>0&&o>0)?Math.max(lO(o),Math.min(lN(n)+lO(o),28000)):(o>0?lO(o):lN(n));
+  const life=Math.min(70000,lc(I.li1,I.li1o)+lN(I.li2)+lc(I.li3,I.li3o));
+  const eq=Math.min(25000,Math.floor(I.eq/2));
+  let sp=0,spDiff=0;
+  if(I.sp!==null&&g<=10000000){const col=g<=9000000?0:g<=9500000?1:2;
+    if(I.sp<=620000){sp=(I.spOld?[380000,260000,130000]:[330000,220000,110000])[col];spDiff=I.spOld?100000:50000}
+    else{const tb=[[1000000,330000,220000,110000],[1050000,310000,210000,110000],[1100000,260000,180000,90000],[1150000,210000,140000,70000],[1200000,160000,110000,60000],[1250000,110000,80000,40000],[1300000,60000,40000,20000],[1330000,30000,20000,10000]];
+      for(const r of tb)if(I.sp<=r[0]){sp=r[col+1];break}}}
+  const fuyo=I.d1*330000+I.d2*450000+I.d3*380000+I.d4*450000;
+  const tok=I.tok.reduce((a,x)=>{if(x<=620000)return a;const t=[[950000,450000],[1000000,410000],[1050000,310000],[1100000,210000],[1150000,110000],[1200000,60000],[1230000,30000]];for(const r of t)if(x<=r[0])return a+r[1];return a},0);
+  const sho=I.h1*260000+I.h2*300000+I.h3*530000+({kafu:260000,hitori:300000,kinro:260000,sho:260000,toku:300000}[I.self]||0);
+  const ki=g<=24000000?430000:0;
+  const ded=N.soc+life+eq+sp+fuyo+tok+sho+ki;
+  const taxable=Math.max(0,Math.floor((ks-ded)/1000)*1000);
+  // 人的控除差
+  const jd=50000+spDiff+I.d1*50000+I.d2*180000+I.d3*100000+I.d4*130000+I.h1*10000+I.h2*100000+I.h3*220000+({kafu:10000,hitori:50000,kinro:10000,sho:10000,toku:100000}[I.self]||0);
+  let chosei;
+  if(taxable<=2000000)chosei=Math.min(jd,taxable)*0.05;else chosei=Math.max(2500,(jd-(taxable-2000000))*0.05);
+  if(taxable<=0)chosei=0;
+  // 非課税判定
+  const n=I.d1+I.d2+I.d3+I.d4+(I.sp!==null&&I.sp<=620000?1:0);
+  const k=S.kyuchiRate;
+  const kintouLine=n===0?S.hikazei*10000:(350000*k*(n+1)+100000+210000*k);
+  const shotokuLine=n===0?S.hikazei*10000:(350000*(n+1)+100000+320000);
+  const kHika=g<=kintouLine||(['sho','toku','kafu','hitori'].includes(I.self)&&g<=1350000);
+  const sHika=kHika||g<=shotokuLine;
+  let shi=0,ken=0;
+  if(!sHika){const loanJ=Math.max(0,Math.min(I.loan-N.loanUsed,Math.min(97500,taxable*0.05)));
+    shi=Math.max(0,Math.floor((taxable*0.06-chosei*0.6-loanJ*0.6)/100)*100);
+    ken=Math.max(0,Math.floor((taxable*0.04-chosei*0.4-loanJ*0.4)/100)*100);}
+  const kin=kHika?0:S.kintou;const total=shi+ken+kin;
+  const m=Math.floor(total/12/100)*100;
+  $('j_out').innerHTML=row('給与所得',yen(ks))+row('所得控除の合計（住民税）',yen(ded))+row('課税所得金額',yen(taxable))+
+    row('調整控除',yen(chosei))+row('所得割（市6%・県4%）',sHika?'非課税':yen(shi+ken))+row('均等割＋森林環境税',kHika?'非課税':yen(kin))+
+    row('年税額の目安',yen(total),'big')+row('月割り（7月〜翌5月）',yen(m))+row('6月分',yen(total-m*11));
+}
+
+/* ===== 退職金 ===== */
+function calcRetire(){
+  const pay=v('r_pay'),y=Math.max(1,Math.ceil(v('r_year')));
+  if(!pay){$('r_out').innerHTML='';return}
+  const ded=y<=20?Math.max(800000,400000*y):8000000+700000*(y-20);
+  if($('r_noform').checked){const t=Math.floor(pay*0.2042);$('r_out').innerHTML=row('所得税（20.42%）',yen(t),'big')+row('住民税',`<span class="warn">別途 市町村へ</span>`)+row('手取り目安',yen(pay-t));return}
+  const taxable=Math.max(0,Math.floor((pay-ded)/2/1000)*1000);
+  const it=Math.floor(rateTax(taxable)*1.021);
+  const shi=Math.floor(taxable*0.06/100)*100,ken=Math.floor(taxable*0.04/100)*100;
+  $('r_out').innerHTML=row('退職所得控除',yen(ded))+row('課税退職所得（½）',yen(taxable))+row('所得税（復興税込み）',yen(it))+
+    row('住民税（市6%・県4%）',yen(shi+ken))+row('税金合計',yen(it+shi+ken),'tot')+row('手取り目安',yen(pay-it-shi-ken),'big');
+}
+
+/* ===== 年間予定 ===== */
+const CAL={
+1:['給与支払報告書を各市町村へ提出（1/31まで）','源泉徴収票・法定調書合計表を税務署へ（1/31まで）','納期の特例：7〜12月分の源泉所得税を納付（1/20まで）','償却資産申告（1/31まで）','扶養控除等申告書を回収・保管'],
+2:['所得税の確定申告が必要な人へ案内（2/16〜3/15）'],
+3:['健康保険・介護保険の料率改定（3月分＝4月納付から）→ 設定を確認','36協定の更新確認'],
+4:['雇用保険料率の改定（4月〜）→ 設定を確認','子ども・子育て支援金など新年度の料率反映','新入社員の資格取得届（入社5日以内）・雇用保険取得届（翌月10日まで）'],
+5:['住民税の特別徴収税額決定通知書が届く→ 各人の月額を確認'],
+6:['住民税を新年度の額に切替（6月分から）','労働保険の年度更新（6/1〜7/10）','賞与支給→ 賞与支払届（5日以内）'],
+7:['算定基礎届（7/1〜7/10）','納期の特例：1〜6月分の源泉所得税を納付（7/10まで）','労働保険の年度更新 締切（7/10）'],
+8:['算定基礎の結果（決定通知）を確認'],
+9:['新しい標準報酬月額を反映（9月分＝10月支給から）'],
+10:['愛知県の最低賃金の改定を確認し時給を見直す','新しい標準報酬月額での控除開始を確認'],
+11:['年末調整の準備：扶養控除等・基礎控除・保険料控除申告書を配布','翌年分の扶養控除等申告書も配布'],
+12:['年末調整（12月の給与または賞与で精算）','賞与支給→ 賞与支払届（5日以内）','翌年分の源泉徴収税額表を準備'],
+0:['毎月：源泉所得税の納付（翌月10日、特例なら年2回）','毎月：住民税の納付（翌月10日）','毎月：社会保険料は翌月末に口座振替','随時：入社（資格取得5日以内）・退社（資格喪失5日以内、離職票10日以内）','随時：固定的賃金が変わったら3か月後に月額変更の判定']};
+function renderCal(){
+  const now=new Date(),y=now.getFullYear(),mo=now.getMonth()+1;$('c_year').textContent=y+'年';
+  const st=JSON.parse(localStorage.getItem('kk_cal_'+y)||'{}');
+  let h='';const order=[0,1,2,3,4,5,6,7,8,9,10,11,12];
+  for(const m of order){h+=`<div class="month ${m===mo?'now':''}"><h3>${m===0?'毎月・随時':m+'月'}</h3>`;
+    CAL[m].forEach((t,i)=>{const k=m+'_'+i;h+=`<label class="chk ${st[k]?'done':''}"><input type="checkbox" data-k="${k}" ${st[k]?'checked':''}><span>${t}</span></label>`});h+='</div>'}
+  $('c_list').innerHTML=h;
+  $('c_list').querySelectorAll('input').forEach(c=>c.onchange=()=>{st[c.dataset.k]=c.checked;localStorage.setItem('kk_cal_'+y,JSON.stringify(st));c.parentElement.classList.toggle('done',c.checked)});
+  $('c_reset').onclick=()=>{if(confirmReset()){localStorage.removeItem('kk_cal_'+y);renderCal()}};
+}
+let resetArmed=false;
+function confirmReset(){if(resetArmed){resetArmed=false;$('c_reset').textContent='今年のチェックを全部外す';return true}
+  resetArmed=true;$('c_reset').textContent='もう一度押すと外します';setTimeout(()=>{resetArmed=false;$('c_reset').textContent='今年のチェックを全部外す'},3000);return false}
+
+/* ===== 設定 ===== */
+function renderSet(){$('set_form').innerHTML=Object.keys(DEF).map(k=>`<label>${LABEL[k]}</label><input id="set_${k}" type="number" step="any" inputmode="decimal" value="${S[k]}">`).join('')}
+$('set_save').onclick=()=>{Object.keys(DEF).forEach(k=>{const x=parseFloat($('set_'+k).value);if(!isNaN(x))S[k]=x});localStorage.setItem('kk_set',JSON.stringify(S));recalc();$('set_save').textContent='保存しました';setTimeout(()=>$('set_save').textContent='保存',1500)};
+$('set_reset').onclick=()=>{S=Object.assign({},DEF);localStorage.removeItem('kk_set');renderSet();recalc()};
+
+/* ===== 入力の保存・タブ ===== */
+document.querySelectorAll('[data-save]').forEach(e=>{
+  const k='kk_in_'+e.id,sv=localStorage.getItem(k);
+  if(sv!==null){if(e.type==='checkbox')e.checked=sv==='1';else e.value=sv}
+  const ev=(e.tagName==='SELECT'||e.type==='checkbox')?'change':'input';
+  e.addEventListener(ev,()=>{localStorage.setItem(k,e.type==='checkbox'?(e.checked?'1':'0'):e.value);recalc()});
+});
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  localStorage.setItem('kk_tab',b.dataset.t);window.scrollTo(0,0)});
+$('j_calc').onclick=calcJumin;
+function recalc(){calcMonth();calcBonus();calcStd();calcNencho();splitJumin();calcRetire()}
+const lastTab=localStorage.getItem('kk_tab');if(lastTab){const b=document.querySelector(`#nav button[data-t="${lastTab}"]`);if(b)b.click()}
+stdTable();renderCal();renderSet();recalc();
+
+/* ===== PWA（ホーム画面用アイコン・manifest） ===== */
+(function(){
+  const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d');
+  x.fillStyle='#1f4e79';x.fillRect(0,0,192,192);x.fillStyle='#fff';x.font='bold 84px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('¥',96,92);
+  x.font='bold 30px sans-serif';x.fillText('給与',96,158);
+  const icon=c.toDataURL('image/png');$('appleIcon').href=icon;
+  const mf={name:'給与・社保・税 かんたん計算',short_name:'給与計算',start_url:location.href,display:'standalone',background_color:'#f6f8fa',theme_color:'#1f4e79',icons:[{src:icon,sizes:'192x192',type:'image/png'}]};
+  const l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(l);
+})();
+</script>
+</body>
+</html>
