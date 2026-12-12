@@ -89,6 +89,10 @@ tr.big td{font-weight:bold;color:var(--main);font-size:18px}
 <div><label>雇用保険</label><select id="m_koyo" data-save><option value="1">加入</option><option value="0">未加入</option></select></div>
 <div><label>その他控除（寮費・食費など）</label><input id="m_other" type="number" inputmode="numeric" data-save placeholder="0"></div>
 </div>
+<div class="row">
+<div><label>支給年月（税額表の選択に使用）</label><input id="m_ym" type="month"></div>
+<div></div>
+</div>
 <label class="chk"><input type="checkbox" id="m_otsu" data-save>扶養控除等申告書が未提出（乙欄）</label>
 </div>
 <div class="card"><h2>本人の控除と手取り</h2><table id="m_out"></table>
@@ -113,6 +117,10 @@ tr.big td{font-weight:bold;color:var(--main);font-size:18px}
 <div class="row">
 <div><label>雇用保険</label><select id="b_koyo" data-save><option value="1">加入</option><option value="0">未加入</option></select></div>
 <div><label>今年度の標準賞与額の累計（健保）</label><input id="b_cum" type="number" inputmode="numeric" data-save placeholder="0"></div>
+</div>
+<div class="row">
+<div><label>支給年月（算出率表の選択に使用）</label><input id="b_ym" type="month"></div>
+<div></div>
 </div>
 <label class="chk"><input type="checkbox" id="b_otsu" data-save>扶養控除等申告書が未提出（乙欄）</label>
 </div>
@@ -250,7 +258,7 @@ tr.big td{font-weight:bold;color:var(--main);font-size:18px}
 <div class="note">初期値：協会けんぽ愛知 令和8年3月分〜（健保9.93%・介護1.62%）、子ども・子育て支援金0.23%（令和8年4月分〜）、厚生年金18.3%、雇用保険 農林水産の事業（令和8年4月〜 本人6/1000・会社9.5/1000）。料率が変わったらここを直すだけで全タブに反映されます。</div>
 </div>
 <div class="card"><h2>来年の注意</h2>
-<div class="note" style="margin-top:0">令和9年（2027年）1月の給与から、防衛特別所得税が加わった新しい源泉徴収税額表に変わります。このアプリの月々の源泉税は令和8年分の計算式です。1月の給与の前にアップグレードしてください。</div>
+<div class="note" style="margin-top:0">令和9年（2027年）1月以降に支払う給与・賞与は、防衛特別所得税を含む「令和9年分」の源泉徴収税額表で計算します（対応済み）。「毎月の給与」「賞与」タブの<b>支給年月</b>で自動的に切り替わり、2026年12月までの支給は令和8年分のままです。支給年月は開くたびに今月になるので、先の月の給与を計算するときは変えてください。乙欄の毎月の税額は引き続き税額表で確認してください。</div>
 </div>
 </section>
 </main>
@@ -275,20 +283,13 @@ function grade(pay){let i=UP.findIndex(u=>pay<u);return i}
 function stdOf(pay){const i=grade(pay);const pi=Math.min(Math.max(i,3),34);return{hg:i+1,h:STD[i],pg:pi-2,p:STD[pi]}}
 function stdFromValue(s){let i=STD.indexOf(s);if(i<0)i=grade(s);const pi=Math.min(Math.max(i,3),34);return{hg:i+1,h:STD[i],pg:pi-2,p:STD[pi]}}
 
-/* ===== 源泉徴収 月額（令和8年分 電算機計算の特例・甲欄） ===== */
-function taxMonthly(A,n){
-  A=Math.floor(A);if(A<=0)return 0;
-  let k;if(A<=158333)k=54167;else if(A<300000)k=Math.ceil(A*0.3+6667);else if(A<550000)k=Math.ceil(A*0.2+36667);else if(A<=708330)k=Math.ceil(A*0.1+91667);else k=162500;
-  let b;if(A<=2120833)b=48334;else if(A<=2162499)b=40000;else if(A<=2204166)b=26667;else if(A<=2245833)b=13334;else b=0;
-  const B=A-k-b-31667*n;if(B<=0)return 0;
-  let t;
-  if(B<=162500)t=B*0.05105;else if(B<=275000)t=B*0.10210-8296;else if(B<=579166)t=B*0.20420-36374;
-  else if(B<=750000)t=B*0.23483-54113;else if(B<=1500000)t=B*0.33693-130688;else if(B<=3333333)t=B*0.40840-237893;else t=B*0.45945-408061;
-  return Math.max(0,Math.round(t/10)*10);
-}
-/* ===== 賞与の算出率（令和8年分） ===== */
-const BR=[0,2.042,4.084,6.126,8.168,10.210,12.252,14.294,16.336,18.378,20.420,22.462,24.504,26.546,28.588,30.630,32.672,35.735,38.798,41.861,45.945];
-const BC=[
+/* ===== 源泉徴収の年分（支給年月で切替） =====
+   令和8年分：2026年12月までに支払う給与・賞与
+   令和9年分：2027年1月以降に支払う給与・賞与（防衛特別所得税を含む。合計の率は102.1%のまま）
+   出典：国税庁「令和9年分 源泉徴収税額表」・電算機計算の特例（別表第一〜第四） */
+const GENSEN={
+  8:{label:'令和8年分',kMin:54167,kTh:158333,basic:48334,
+    BC:[
 [82,94,260,309,342,372,402,433,520,605,684,715,752,795,854,922,1318,1521,2621,3495],
 [107,250,289,346,373,401,430,463,520,621,705,739,778,821,882,952,1342,1526,2645,3527],
 [143,276,321,377,400,426,457,492,525,636,728,764,804,848,910,983,1367,1526,2669,3559],
@@ -296,10 +297,43 @@ const BC=[
 [218,300,387,431,452,477,509,540,577,666,774,813,856,903,966,1044,1416,1555,2716,3622],
 [251,304,412,457,479,503,531,564,604,681,798,838,881,930,994,1074,1440,1555,2740,3654],
 [284,343,438,483,505,527,553,589,630,697,821,862,907,957,1022,1104,1464,1555,2764,3685],
-[317,383,463,508,529,552,578,614,657,708,845,887,933,985,1051,1135,1489,1583,2788,3717]];
-function bonusRate(prev,n,otsu){
-  if(otsu){if(prev<224000)return 10.21;if(prev<295000)return 20.42;if(prev<527000)return 30.63;if(prev<1118000)return 38.798;return 45.945}
-  const c=BC[Math.min(Math.max(n,0),7)];const i=c.findIndex(u=>prev<u*1000);return BR[i<0?20:i];
+[317,383,463,508,529,552,578,614,657,708,845,887,933,985,1051,1135,1489,1583,2788,3717]],
+    otsu:[224,295,527,1118]},
+  9:{label:'令和9年分',kMin:57500,kTh:169444,basic:51667,
+    BC:[
+[87,100,263,313,346,375,405,436,520,607,686,717,755,797,857,925,1321,1521,2621,3495],
+[112,253,292,349,376,404,432,466,520,622,707,742,781,824,885,956,1345,1526,2645,3527],
+[147,279,325,380,402,429,460,495,528,637,730,766,807,851,913,986,1369,1526,2669,3559],
+[185,300,357,408,427,454,487,519,553,653,753,791,832,878,941,1016,1394,1538,2693,3590],
+[222,300,390,434,455,480,511,542,580,668,777,816,858,906,969,1047,1418,1555,2716,3622],
+[255,308,415,460,482,505,533,567,607,683,800,840,884,933,997,1077,1443,1555,2740,3654],
+[287,347,440,486,508,530,555,592,633,698,824,865,910,960,1025,1108,1467,1555,2764,3685],
+[320,387,466,510,532,555,580,617,660,710,847,889,936,988,1054,1138,1491,1583,2788,3717]],
+    otsu:[224,296,528,1118]}
+};
+// 支給年月（YYYY-MM）→ 使う年分。空欄なら今月。2027年1月以降は令和9年分。
+function nowYM(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function gensenYear(ym){const y=parseInt(String(ym||nowYM()).slice(0,4),10);return (y>=2027)?9:8}
+function ymLabel(ym){const m=String(ym||nowYM()).match(/^(\d{4})-(\d{2})/);return m?`${+m[1]}年${+m[2]}月`:''}
+
+/* ===== 源泉徴収 月額（電算機計算の特例・甲欄） ===== */
+function taxMonthly(A,n,ty=8){
+  const P=GENSEN[ty];
+  A=Math.floor(A);if(A<=0)return 0;
+  let k;if(A<=P.kTh)k=P.kMin;else if(A<300000)k=Math.ceil(A*0.3+6667);else if(A<550000)k=Math.ceil(A*0.2+36667);else if(A<=708330)k=Math.ceil(A*0.1+91667);else k=162500;
+  let b;if(A<=2120833)b=P.basic;else if(A<=2162499)b=40000;else if(A<=2204166)b=26667;else if(A<=2245833)b=13334;else b=0;
+  const B=A-k-b-31667*n;if(B<=0)return 0;
+  let t;
+  if(B<=162500)t=B*0.05105;else if(B<=275000)t=B*0.10210-8296;else if(B<=579166)t=B*0.20420-36374;
+  else if(B<=750000)t=B*0.23483-54113;else if(B<=1500000)t=B*0.33693-130688;else if(B<=3333333)t=B*0.40840-237893;else t=B*0.45945-408061;
+  return Math.max(0,Math.round(t/10)*10);
+}
+/* ===== 賞与の算出率 ===== */
+const BR=[0,2.042,4.084,6.126,8.168,10.210,12.252,14.294,16.336,18.378,20.420,22.462,24.504,26.546,28.588,30.630,32.672,35.735,38.798,41.861,45.945];
+function bonusRate(prev,n,otsu,ty=8){
+  const P=GENSEN[ty];
+  if(otsu){const o=P.otsu;if(prev<o[0]*1000)return 10.21;if(prev<o[1]*1000)return 20.42;if(prev<o[2]*1000)return 30.63;if(prev<o[3]*1000)return 38.798;return 45.945}
+  const c=P.BC[Math.min(Math.max(n,0),7)];const i=c.findIndex(u=>prev<u*1000);return BR[i<0?20:i];
 }
 
 /* ===== 社会保険（本人・会社） ===== */
@@ -321,9 +355,10 @@ function calcMonth(){
   const s=social(sd.h,sd.p,age,total,koyo);
   const soc=s.hEmp+s.pEmp+s.eEmp;
   const A=pay-soc;
+  const ym=$('m_ym').value,ty=gensenYear(ym);
   let tax,taxNote='';
   if($('m_otsu').checked){tax=null;taxNote='<span class="warn">乙欄は税額表で確認してください（このアプリは甲欄のみ自動計算）。</span>'}
-  else tax=taxMonthly(A,dep);
+  else tax=taxMonthly(A,dep,ty);
   const jum=v('m_jumin'),oth=v('m_other');
   const ded=soc+(tax||0)+jum+oth;
   $('m_out').innerHTML=
@@ -332,10 +367,10 @@ function calcMonth(){
     row(`厚生年金 <span class="pill">${s.pOn?sd.pg+'等級':'対象外'}</span>`,yen(s.pEmp))+
     row('雇用保険',yen(s.eEmp))+
     row('社保控除後の給与（課税対象）',yen(A))+
-    row('所得税（源泉）',tax===null?'—':yen(tax))+
+    row(`所得税（源泉） <span class="pill">${GENSEN[ty].label}</span>`,tax===null?'—':yen(tax))+
     row('住民税',yen(jum))+row('その他控除',yen(oth))+
     row('控除合計',yen(ded),'tot')+row('差引支給額（手取り）',yen(total-ded),'big');
-  $('m_note').innerHTML=`健保の料率 ${s.hRate.toFixed(2)}%（労使折半）。所得税は令和8年分の電算機計算の特例による額で、税額表と数円違う場合があります。標準報酬月額は通常、算定基礎届・月額変更で決まった額を入れてください（空欄だと今月の総支給から仮判定）。${taxNote}`;
+  $('m_note').innerHTML=`健保の料率 ${s.hRate.toFixed(2)}%（労使折半）。所得税は${ymLabel(ym)}支給として${GENSEN[ty].label}の電算機計算の特例で計算（税額表と数円違う場合があります）。${ty===9?'令和9年分は防衛特別所得税を含みます（合計の率は従来どおり102.1%）。':'2027年1月以降に支払う給与は支給年月を変えると令和9年分になります。'}標準報酬月額は通常、算定基礎届・月額変更で決まった額を入れてください（空欄だと今月の総支給から仮判定）。${taxNote}`;
   $('m_corp').innerHTML=row('健康保険・介護・支援金',yen(s.hCorp))+row('厚生年金',yen(s.pCorp))+row('子ども・子育て拠出金',yen(s.kodomo))+row('雇用保険',yen(s.eCorp))+row('労災保険（目安）',yen(s.rousai))+row('会社負担 合計',yen(s.hCorp+s.pCorp+s.kodomo+s.eCorp+s.rousai),'tot');
 }
 
@@ -346,13 +381,14 @@ function calcBonus(){
   const hB=Math.max(0,Math.min(stdB,5730000-cum)), pB=Math.min(stdB,1500000);
   const s=social(hB,pB,age,pay,koyo);
   const soc=s.hEmp+s.pEmp+s.eEmp;
-  const rate=bonusRate(prev,dep,$('b_otsu').checked);
+  const bym=$('b_ym').value,bty=gensenYear(bym);
+  const rate=bonusRate(prev,dep,$('b_otsu').checked,bty);
   const tax=Math.floor((pay-soc)*rate/100);
   $('b_out').innerHTML=row('賞与支給額',yen(pay))+row('標準賞与額',yen(stdB))+
     row('健康保険'+(s.careOn?'＋介護':'')+'＋支援金',yen(s.hEmp))+row('厚生年金',yen(s.pEmp))+row('雇用保険',yen(s.eEmp))+
-    row(`所得税 <span class="pill">算出率 ${rate}%</span>`,yen(tax))+
+    row(`所得税 <span class="pill">${GENSEN[bty].label} 算出率 ${rate}%</span>`,yen(tax))+
     row('控除合計',yen(soc+tax),'tot')+row('差引支給額',yen(pay-soc-tax),'big');
-  $('b_note').innerHTML='標準賞与額の上限：健保は年度累計573万円、厚生年金は1回150万円。前月に給与がない場合や、賞与が前月給与の10倍を超える場合は別の計算になります。支給から5日以内に「賞与支払届」を出します。';
+  $('b_note').innerHTML=`${ymLabel(bym)}支給として${GENSEN[bty].label}の算出率表を使用。`+'標準賞与額の上限：健保は年度累計573万円、厚生年金は1回150万円。前月に給与がない場合や、賞与が前月給与の10倍を超える場合は別の計算になります。支給から5日以内に「賞与支払届」を出します。';
 }
 
 /* ===== 標準報酬 ===== */
@@ -577,6 +613,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
 $('j_calc').onclick=calcJumin;
 function recalc(){calcMonth();calcBonus();calcStd();calcNencho();splitJumin();calcRetire()}
 const lastTab=localStorage.getItem('kk_tab');if(lastTab){const b=document.querySelector(`#nav button[data-t="${lastTab}"]`);if(b)b.click()}
+['m_ym','b_ym'].forEach(id=>{const e=$(id);e.value=nowYM();e.addEventListener('input',recalc);e.addEventListener('change',recalc)});
 stdTable();renderCal();renderSet();recalc();
 
 /* ===== PWA（ホーム画面用アイコン・manifest） ===== */
