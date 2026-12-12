@@ -49,12 +49,24 @@ tr.big td{font-weight:bold;color:var(--main);font-size:18px}
 .slip{border:2px solid #333;padding:10px;font-size:13px}
 .slip h3{text-align:center;margin:0 0 8px;font-size:16px}
 .slip table td{border:1px solid #999;padding:5px}
+.empbar{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px}
+.empbar b{font-size:14px;color:var(--main);white-space:nowrap}
+.empbar select{flex:1;font-size:16px;padding:7px 8px}
+.btn.sm{padding:6px 10px;font-size:13px;margin:4px 4px 0 0}
+.btn.copy{background:var(--ok);font-size:14px}
+.emp{border-bottom:1px solid #eee;padding:8px 0}
+.emp.cur{background:#fff8f0}
+.emp b{font-size:16px}
+textarea{width:100%;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:8px;min-height:90px}
+#toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;z-index:99;pointer-events:none}
+#toast.on{opacity:.92}
 @media print{header,nav,.noprint{display:none!important}section{display:none!important}#t-slip{display:block!important}body{background:#fff}.card{border:none}}
 </style>
 </head>
 <body>
 <header><h1>給与・社保・税 かんたん計算</h1><small>令和8年（2026年）の料率／協会けんぽ愛知・農林水産業の雇用保険 初期設定</small></header>
 <nav id="nav">
+<button data-t="t-emp">従業員</button>
 <button data-t="t-month" class="on">毎月の給与</button>
 <button data-t="t-bonus">賞与</button>
 <button data-t="t-std">標準報酬</button>
@@ -66,6 +78,31 @@ tr.big td{font-weight:bold;color:var(--main);font-size:18px}
 <button data-t="t-set">設定</button>
 </nav>
 <main>
+<div class="empbar noprint"><b>対象の人</b><select id="emp_sel"></select></div>
+
+<!-- ===== 従業員 ===== -->
+<section id="t-emp">
+<div class="card"><h2>従業員を追加</h2>
+<label>氏名</label><input id="emp_name" type="text" placeholder="例 山田 太郎">
+<label class="chk"><input type="checkbox" id="emp_inherit">今入っている数字をこの人に入れる</label>
+<button class="btn" id="emp_add">追加する</button>
+<div class="note">追加した人を上の「対象の人」で選ぶと、その人の入力（毎月の給与・賞与・標準報酬・住民税・年末調整・退職金）が全部切り替わります。入力した数字はその人に自動で保存されます。</div>
+</div>
+<div class="card"><h2>従業員リスト <span class="pill" id="emp_count"></span></h2><div id="emp_list"></div></div>
+<div class="card"><h2>全員分をExcel・スプレッドシート用にコピー</h2>
+<div class="note" style="margin-top:0">押すと1人1行の表がコピーされます。Excelやスプレッドシートの貼りたいセルを選んで貼り付け（PCは Ctrl+V）。</div>
+<button class="btn copy" id="cp_month">📋 毎月の給与 一覧</button>
+<button class="btn copy" id="cp_bonus">📋 賞与 一覧</button>
+<button class="btn copy" id="cp_nencho">📋 年末調整 一覧</button>
+<button class="btn copy" id="cp_master">📋 従業員の基本情報 一覧</button>
+</div>
+<div class="card"><h2>データの引っ越し（iPhone ⇄ パソコン）</h2>
+<div class="note" style="margin-top:0">①元の端末で「書き出し」を押す → ②LINEやメモで自分に送る → ③もう一方の端末で下の枠に貼り付けて「読み込む」。従業員リストと料率の設定が移ります。<b class="warn">給与の個人情報が入るので、送り先は自分だけにしてください。</b></div>
+<button class="btn" id="bk_out">書き出し（コピー）</button>
+<textarea id="bk_in" placeholder="ここに書き出したデータを貼り付け"></textarea>
+<button class="btn gray" id="bk_load">読み込む（今のリストは置き換え）</button>
+</div>
+</section>
 
 <!-- ===== 毎月の給与 ===== -->
 <section id="t-month" class="on">
@@ -337,6 +374,7 @@ function calcMonth(){
     row('控除合計',yen(ded),'tot')+row('差引支給額（手取り）',yen(total-ded),'big');
   $('m_note').innerHTML=`健保の料率 ${s.hRate.toFixed(2)}%（労使折半）。所得税は令和8年分の電算機計算の特例による額で、税額表と数円違う場合があります。標準報酬月額は通常、算定基礎届・月額変更で決まった額を入れてください（空欄だと今月の総支給から仮判定）。${taxNote}`;
   $('m_corp').innerHTML=row('健康保険・介護・支援金',yen(s.hCorp))+row('厚生年金',yen(s.pCorp))+row('子ども・子育て拠出金',yen(s.kodomo))+row('雇用保険',yen(s.eCorp))+row('労災保険（目安）',yen(s.rousai))+row('会社負担 合計',yen(s.hCorp+s.pCorp+s.kodomo+s.eCorp+s.rousai),'tot');
+  return{pay,com,total,std:sd.h,h:s.hEmp,p:s.pEmp,e:s.eEmp,soc,A,tax,jum,oth,ded,net:total-ded,corp:s.hCorp+s.pCorp+s.kodomo+s.eCorp+s.rousai};
 }
 
 /* ===== 賞与 ===== */
@@ -353,6 +391,7 @@ function calcBonus(){
     row(`所得税 <span class="pill">算出率 ${rate}%</span>`,yen(tax))+
     row('控除合計',yen(soc+tax),'tot')+row('差引支給額',yen(pay-soc-tax),'big');
   $('b_note').innerHTML='標準賞与額の上限：健保は年度累計573万円、厚生年金は1回150万円。前月に給与がない場合や、賞与が前月給与の10倍を超える場合は別の計算になります。支給から5日以内に「賞与支払届」を出します。';
+  return{pay,stdB,h:s.hEmp,p:s.pEmp,e:s.eEmp,rate,tax,ded:soc+tax,net:pay-soc-tax};
 }
 
 /* ===== 標準報酬 ===== */
@@ -563,12 +602,85 @@ function renderSet(){$('set_form').innerHTML=Object.keys(DEF).map(k=>`<label>${L
 $('set_save').onclick=()=>{Object.keys(DEF).forEach(k=>{const x=parseFloat($('set_'+k).value);if(!isNaN(x))S[k]=x});localStorage.setItem('kk_set',JSON.stringify(S));recalc();$('set_save').textContent='保存しました';setTimeout(()=>$('set_save').textContent='保存',1500)};
 $('set_reset').onclick=()=>{S=Object.assign({},DEF);localStorage.removeItem('kk_set');renderSet();recalc()};
 
+/* ===== 従業員リスト ===== */
+const FIELDS=[...document.querySelectorAll('[data-save]')];
+const SHARED=['p_corp','p_year','p_name'];
+const DEFV={};FIELDS.forEach(e=>DEFV[e.id]=e.type==='checkbox'?(e.defaultChecked?'1':'0'):(e.tagName==='SELECT'?((e.querySelector('option[selected]')||e.options[0]).value):e.defaultValue));
+let EMP=[];try{EMP=JSON.parse(localStorage.getItem('kk_emps')||'[]')}catch(_){EMP=[]}
+let CUR=localStorage.getItem('kk_emp_cur')||'';
+const curEmp=()=>EMP.find(x=>x.id===CUR);
+function saveEmps(){localStorage.setItem('kk_emps',JSON.stringify(EMP));localStorage.setItem('kk_emp_cur',CUR)}
+function getVals(){const d={};FIELDS.forEach(e=>{if(!SHARED.includes(e.id))d[e.id]=e.type==='checkbox'?(e.checked?'1':'0'):e.value});return d}
+function putVals(d,store){FIELDS.forEach(e=>{if(SHARED.includes(e.id))return;const x=(d&&d[e.id]!==undefined)?d[e.id]:DEFV[e.id];
+  if(e.type==='checkbox')e.checked=x==='1';else e.value=x;if(store)localStorage.setItem('kk_in_'+e.id,x)})}
+function empSync(){const m=curEmp();if(!m)return;m.data=getVals();saveEmps()}
+function selectEmp(id){CUR=id;const m=curEmp();
+  if(m){putVals(m.data,true);$('p_name').value=m.name;localStorage.setItem('kk_in_p_name',m.name)}
+  saveEmps();recalc();renderEmp()}
+function renderEmp(){
+  $('emp_sel').innerHTML='<option value="">（未選択）</option>'+EMP.map(m=>`<option value="${m.id}" ${m.id===CUR?'selected':''}>${esc(m.name)}</option>`).join('');
+  $('emp_count').textContent=EMP.length+'人';
+  $('emp_inherit').checked=EMP.length===0;
+  $('emp_list').innerHTML=EMP.length?EMP.map((m,i)=>`<div class="emp ${m.id===CUR?'cur':''}"><b>${esc(m.name)}</b>${m.id===CUR?'<span class="pill">選択中</span>':''}<br>
+   <button class="btn sm" data-a="sel" data-i="${i}">選ぶ</button><button class="btn sm gray" data-a="up" data-i="${i}">↑</button><button class="btn sm gray" data-a="ren" data-i="${i}">名前変更</button><button class="btn sm gray" data-a="del" data-i="${i}">削除</button></div>`).join('')
+   :'<div class="note">まだ登録がありません。上で追加してください。</div>';
+  $('emp_list').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,m=EMP[i];
+    if(b.dataset.a==='sel'){selectEmp(m.id);toast(m.name+' さんに切り替えました')}
+    else if(b.dataset.a==='up'){if(i>0){EMP.splice(i-1,0,EMP.splice(i,1)[0]);saveEmps();renderEmp()}}
+    else if(b.dataset.a==='ren'){const n=prompt('新しい氏名',m.name);if(n&&n.trim()){m.name=n.trim();if(m.id===CUR){$('p_name').value=m.name;localStorage.setItem('kk_in_p_name',m.name)}saveEmps();renderEmp()}}
+    else if(b.dataset.a==='del'){if(b.dataset.armed){EMP.splice(i,1);if(m.id===CUR)CUR='';saveEmps();renderEmp();toast('削除しました')}
+      else{b.dataset.armed='1';b.textContent='もう一度押すと削除';b.style.background='#b35900';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='削除';b.style.background=''}},3000)}}
+  });
+}
+$('emp_sel').onchange=e=>selectEmp(e.target.value);
+$('emp_add').onclick=()=>{const n=$('emp_name').value.trim();if(!n){toast('氏名を入れてください');return}
+  if(EMP.some(m=>m.name===n)){toast('同じ名前がもう登録されています');return}
+  const m={id:'e'+Date.now().toString(36),name:n,data:$('emp_inherit').checked?getVals():{}};
+  EMP.push(m);$('emp_name').value='';selectEmp(m.id);toast(n+' さんを追加しました')};
+
+/* ===== コピー（Excel・スプレッドシート用 タブ区切り） ===== */
+function toast(t){let d=$('toast');if(!d){d=document.createElement('div');d.id='toast';document.body.appendChild(d)}d.textContent=t;d.classList.add('on');clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove('on'),2000)}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg);return}catch(_){}
+  const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='-1000px';document.body.appendChild(ta);
+  ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?msg:'コピーできませんでした')}
+const cell=t=>{t=String(t).trim().replace(/\s+/g,' ');const m=t.match(/^(-?[\d,]+)\s*円$/);return m?m[1].replace(/,/g,''):t.replace(/\t/g,' ')};
+const today=()=>{const d=new Date();return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
+const TITLE={m_out:'毎月の給与',m_corp:'会社負担',b_out:'賞与',s_out:'標準報酬の判定',j_split:'住民税の月割り',j_out:'住民税の目安',n_out:'年末調整',r_out:'退職金'};
+function copyTable(id){
+  const name=(curEmp()||{}).name||$('p_name').value||'';
+  const lines=[`${TITLE[id]}\t${name}`,`計算日\t${today()}`];
+  $(id).querySelectorAll('tr').forEach(tr=>{const c=[...tr.children].map(x=>cell(x.textContent));if(c.join(''))lines.push(c.join('\t'))});
+  copyText(lines.join('\n'),'コピーしました。Excel・スプレッドシートに貼り付けできます')}
+function eachEmp(fn){
+  if(!EMP.length){toast('従業員が登録されていません');return null}
+  const keep=getVals(),out=[];
+  EMP.forEach(m=>{putVals(m.data,false);out.push(fn(m))});
+  putVals(keep,false);recalc();return out}
+function copyList(head,fn,label){const r=eachEmp(fn);if(!r)return;
+  copyText([head.join('\t'),...r.map(x=>x.join('\t'))].join('\n'),label+'（'+r.length+'人）をコピーしました')}
+const AGE={u40:'40歳未満','40':'40〜64歳',65:'65〜69歳',70:'70〜74歳',75:'75歳以上'};
+$('cp_month').onclick=()=>copyList(['氏名','総支給','うち通勤手当','標準報酬月額','健康保険等','厚生年金','雇用保険','社保合計','課税対象','所得税','住民税','その他控除','控除合計','差引支給額','会社負担合計'],
+  m=>{const r=calcMonth();return[m.name,r.total,r.com,r.std,r.h,r.p,r.e,r.soc,r.A,r.tax===null?'乙欄':r.tax,r.jum,r.oth,r.ded,r.net,r.corp]},'毎月の給与');
+$('cp_bonus').onclick=()=>copyList(['氏名','賞与支給額','標準賞与額','健康保険等','厚生年金','雇用保険','算出率%','所得税','控除合計','差引支給額'],
+  m=>{const r=calcBonus();return[m.name,r.pay,r.stdB,r.h,r.p,r.e,r.rate,r.tax,r.ded,r.net]},'賞与');
+$('cp_nencho').onclick=()=>copyList(['氏名','給与収入','給与所得控除後','社会保険料控除','生命保険料控除','地震保険料控除','配偶者(特別)控除','扶養控除','基礎控除','所得控除合計','課税給与所得','年調年税額','源泉徴収済み','還付(+)/徴収(-)'],
+  m=>{calcNencho();const N=NEN;return[m.name,N.I.R,N.ks,N.soc,N.life,N.eq,N.sp.d,N.fuyo,N.ki,N.dedTotal,N.taxable,N.nentax,N.I.withheld,N.diff]},'年末調整');
+$('cp_master').onclick=()=>copyList(['氏名','年齢区分','扶養人数','標準報酬月額','住民税月額','雇用保険','課税支給額','通勤手当','乙欄'],
+  m=>[m.name,AGE[$('m_age').value]||'',v('m_dep'),$('m_std').value||'自動',v('m_jumin'),$('m_koyo').value==='1'?'加入':'未加入',v('m_pay'),v('m_commute'),$('m_otsu').checked?'乙':''],'基本情報');
+$('bk_out').onclick=()=>copyText(JSON.stringify({app:'kk',v:1,date:today(),emps:EMP,set:S}),'書き出しました。LINEやメモに貼り付けて送れます');
+$('bk_load').onclick=e=>{const b=e.target;let d;
+  try{d=JSON.parse($('bk_in').value.trim());if(d.app!=='kk'||!Array.isArray(d.emps))throw 0}catch(_){toast('データの形が正しくありません');return}
+  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='もう一度押すと置き換えます';setTimeout(()=>{delete b.dataset.armed;b.textContent='読み込む（今のリストは置き換え）'},3000);return}
+  EMP=d.emps;if(d.set){S=Object.assign({},DEF,d.set);localStorage.setItem('kk_set',JSON.stringify(S));renderSet()}
+  CUR='';saveEmps();$('bk_in').value='';delete b.dataset.armed;b.textContent='読み込む（今のリストは置き換え）';renderEmp();recalc();toast(d.emps.length+'人分を読み込みました')};
+
 /* ===== 入力の保存・タブ ===== */
 document.querySelectorAll('[data-save]').forEach(e=>{
   const k='kk_in_'+e.id,sv=localStorage.getItem(k);
   if(sv!==null){if(e.type==='checkbox')e.checked=sv==='1';else e.value=sv}
   const ev=(e.tagName==='SELECT'||e.type==='checkbox')?'change':'input';
-  e.addEventListener(ev,()=>{localStorage.setItem(k,e.type==='checkbox'?(e.checked?'1':'0'):e.value);recalc()});
+  e.addEventListener(ev,()=>{localStorage.setItem(k,e.type==='checkbox'?(e.checked?'1':'0'):e.value);empSync();recalc()});
 });
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
@@ -577,7 +689,8 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
 $('j_calc').onclick=calcJumin;
 function recalc(){calcMonth();calcBonus();calcStd();calcNencho();splitJumin();calcRetire()}
 const lastTab=localStorage.getItem('kk_tab');if(lastTab){const b=document.querySelector(`#nav button[data-t="${lastTab}"]`);if(b)b.click()}
-stdTable();renderCal();renderSet();recalc();
+stdTable();renderCal();renderSet();recalc();renderEmp();
+Object.keys(TITLE).forEach(id=>{const b=document.createElement('button');b.className='btn copy noprint';b.textContent='📋 Excel・スプレッドシート用にコピー';b.onclick=()=>copyTable(id);$(id).after(b)});
 
 /* ===== PWA（ホーム画面用アイコン・manifest） ===== */
 (function(){
