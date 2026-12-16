@@ -872,7 +872,7 @@ $('bt_import').onclick=()=>{
     m.data.m_regh=r.reg;m.data.m_oth=r.ot;
     m.data.m_tcbase=r.base;m.data.m_tcot=r.otp;
     n++});
-  saveEmps();renderEmp();
+  saveEmps();renderEmp();renderBatch();
   $('bt_msg').innerHTML=`${n}人分を取り込みました。`+(added.length?`<br>新しく追加した人：${added.map(esc).join('、')}（年齢・扶養・住民税などを表の右側で入れてください）`:'')+(dup?`<br>同じ人の行が複数あったので、新しい期間の行を使いました（${dup}行は使っていません）。`:'');
 };
 $('bt_clearm').onclick=e=>{const b=e.target;
@@ -923,7 +923,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
 $('j_calc').onclick=calcJumin;
 function recalc(){calcMonth();calcBonus();calcStd();calcNencho();splitJumin();calcRetire()}
 const lastTab=localStorage.getItem('kk_tab');if(lastTab){const b=document.querySelector(`#nav button[data-t="${lastTab}"]`);if(b)b.click()}
-stdTable();renderCal();renderSet();recalc();renderEmp();renderBatch();
+stdTable();renderCal();renderSet();recalc();renderEmp();
 Object.keys(TITLE).forEach(id=>{const b=document.createElement('button');b.className='btn copy noprint';b.textContent='📋 Excel・スプレッドシート用にコピー';b.onclick=()=>copyTable(id);$(id).after(b)});
 renderBatch();
 
