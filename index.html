@@ -446,7 +446,8 @@ function calcMonth(){
     row('雇用保険',yen(s.eEmp))+
     row('社保控除後の給与（課税対象）',yen(A))+
     row('所得税（源泉）',tax===null?'—':yen(tax))+
-    row('住民税',yen(jum))+(zap?row('雑費',yen(zap)):'')+(house?row('住居費',yen(house)):'')+(util?row('光熱費',yen(util)):'')+row('その他控除',yen(oth))+
+    row('住民税',yen(jum))+row('その他控除',yen(oth))+
+    (zap?row('雑費',yen(zap)):'')+(house?row('住居費',yen(house)):'')+(util?row('光熱費',yen(util)):'')+
     row('控除合計',yen(ded),'tot')+row('差引支給額（手取り）',yen(total-ded),'big');
   $('m_note').innerHTML=`健保の料率 ${s.hRate.toFixed(2)}%（労使折半）。所得税は令和8年分の電算機計算の特例による額で、税額表と数円違う場合があります。標準報酬月額は通常、算定基礎届・月額変更で決まった額を入れてください（空欄だと今月の総支給から仮判定）。${taxNote}`;
   $('m_corp').innerHTML=row('健康保険・介護・支援金',yen(s.hCorp))+row('厚生年金',yen(s.pCorp))+row('子ども・子育て拠出金',yen(s.kodomo))+row('雇用保険',yen(s.eCorp))+row('労災保険（目安）',yen(s.rousai))+row('会社負担 合計',yen(s.hCorp+s.pCorp+s.kodomo+s.eCorp+s.rousai),'tot');
