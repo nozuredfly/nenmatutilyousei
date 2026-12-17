@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4e79">
+<title>給与計算 はじめての教室</title>
+<style>
+:root{--main:#1f4e79;--sub:#e8f0f8;--line:#d0d7de;--ok:#1a7f37;--ng:#c62828;--warn:#b35900;--bg:#f6f8fa;
+  --pay:#2e7d32;--pay-bg:#e8f5e9;--soc:#1565c0;--soc-bg:#e3f2fd;--tax:#c62828;--tax-bg:#fdecea;--net:#6a1b9a;--net-bg:#f3e5f5}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;background:var(--bg);color:#222;font-size:17px;line-height:1.75;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--main);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1}
+header a{color:#fff;font-size:13px;border:1px solid rgba(255,255,255,.6);border-radius:14px;padding:3px 10px;text-decoration:none;white-space:nowrap}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:50px;z-index:9}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:18px;padding:7px 13px;font-size:14px;color:#333}
+nav button.on{background:var(--main);color:#fff;border-color:var(--main)}
+main{max-width:760px;margin:0 auto;padding:12px}
+section{display:none}section.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:18px;margin:0 0 8px;color:var(--main)}
+.card h3{font-size:16px;margin:16px 0 6px;color:var(--main)}
+.note{font-size:13px;color:#666;line-height:1.6}
+.btn{display:inline-block;background:var(--main);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:15px;margin:6px 6px 0 0;cursor:pointer}
+.btn.gray{background:#6e7781}.btn.ok{background:var(--ok)}
+.bar{height:12px;background:#e5e9ee;border-radius:6px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+/* レッスン一覧 */
+.stage{margin:18px 0 6px;font-weight:bold;color:#555;font-size:14px}
+.lesson-item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer}
+.lesson-item .no{flex:0 0 34px;height:34px;border-radius:50%;background:var(--sub);color:var(--main);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px}
+.lesson-item.done .no{background:var(--ok);color:#fff}
+.lesson-item .t{flex:1;font-size:15px;line-height:1.4}
+.lesson-item .t small{display:block;color:#777;font-size:12px}
+/* 本文 */
+.goal{background:#fff8e1;border-left:5px solid #f9a825;padding:8px 12px;border-radius:6px;margin:8px 0;font-size:15px}
+.point{background:var(--sub);border-left:5px solid var(--main);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:15px}
+.point b{color:var(--main)}
+.caution{background:#fff3e0;border-left:5px solid var(--warn);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:15px}
+.ex{border:1px dashed #999;border-radius:8px;padding:8px 12px;margin:10px 0;font-size:15px;background:#fcfcfc}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0}
+td,th{padding:6px 6px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+th{background:#f0f3f6;font-size:13px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:bold;border-top:2px solid var(--main)}
+.c-pay{color:var(--pay);font-weight:bold}.c-soc{color:var(--soc);font-weight:bold}.c-tax{color:var(--tax);font-weight:bold}.c-net{color:var(--net);font-weight:bold}
+/* 流れ図 */
+.flow{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:10px 0}
+.flow .box{border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.5}
+.flow .box b{font-size:16px}
+.flow .arrow{text-align:center;color:#888;font-size:14px;line-height:1.4;padding:2px 0}
+.b-pay{background:var(--pay-bg);border:2px solid var(--pay)}
+.b-soc{background:var(--soc-bg);border:2px solid var(--soc)}
+.b-tax{background:var(--tax-bg);border:2px solid var(--tax)}
+.b-net{background:var(--net-bg);border:2px solid var(--net)}
+.b-gray{background:#f3f4f6;border:2px solid #9aa4ae}
+/* 明細イメージ */
+.slip{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0}
+.slip>div{border-radius:8px;padding:6px 10px}
+.slip .h{font-weight:bold;font-size:14px}
+.slip table{margin:0;font-size:14px}.slip td{border-bottom:1px dotted #ccc;padding:3px 4px}
+/* 横棒 */
+.stack{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:8px 0;font-size:12px;color:#fff;font-weight:bold}
+.stack div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+/* クイズ */
+.q{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff}
+.q .qt{font-weight:bold;font-size:15px;margin-bottom:6px}
+.q .opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 10px;margin:5px 0;font-size:15px;cursor:pointer;color:#222}
+.q .opt.right{background:#e6f4ea;border-color:var(--ok)}
+.q .opt.wrong{background:#fdecea;border-color:var(--ng)}
+.q .exp{display:none;margin-top:6px;font-size:14px;background:#f6f8fa;border-radius:8px;padding:8px 10px}
+.q.answered .exp{display:block}
+.mark{font-weight:bold;margin-right:4px}.mark.ok{color:var(--ok)}.mark.ng{color:var(--ng)}
+input[type=number],input[type=text],select{font-size:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
+.drill-ans{display:flex;gap:8px;align-items:center;margin-top:8px}
+.drill-ans input{flex:1}
+.term{border-bottom:1px solid #eee;padding:8px 0}
+.term b{color:var(--main)}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+.tag{display:inline-block;font-size:12px;border-radius:10px;padding:1px 8px;margin-left:6px;background:#eee;color:#555}
+.cal td:first-child{white-space:nowrap;font-weight:bold;color:var(--main)}
+</style>
+</head>
+<body>
+<header><h1>給与計算 はじめての教室</h1><a href="index.html">計算アプリへ</a></header>
+<nav id="nav">
+<button data-t="home" class="on">はじめに</button>
+<button data-t="lessons">レッスン</button>
+<button data-t="drill">計算ドリル</button>
+<button data-t="test">まとめテスト</button>
+<button data-t="review">まちがい復習</button>
+<button data-t="words">用語集</button>
+<button data-t="year">1年の流れ</button>
+</nav>
+<main>
+
+<!-- ===== はじめに ===== -->
+<section id="home" class="on">
+<div class="card">
+<h2>ようこそ！</h2>
+<p>給与計算は、むずかしそうに見えて、じつは<b>「同じ流れのくり返し」</b>です。このアプリでは、その流れを1つずつ、例と図でゆっくり覚えます。</p>
+<p>まずは、この1枚の図だけ覚えてください。<b>全部のレッスンは、この図のどこかの話</b>です。</p>
+<div id="bigFlow"></div>
+</div>
+<div class="card">
+<h2>進み具合</h2>
+<div id="prog"></div>
+<button class="btn" onclick="go('lessons')">レッスンを始める</button>
+<button class="btn gray" onclick="openNext()">続きから</button>
+</div>
+<div class="card">
+<h2>使い方</h2>
+<ol>
+<li><b>レッスン</b>を上から順に読みます（1つ5分くらい）。</li>
+<li>各レッスンの最後の<b>確認問題</b>を解きます。全問正解でレッスン完了になります。</li>
+<li><b>計算ドリル</b>で、実際の数字で何度も練習します。問題は毎回かわります。</li>
+<li>まちがえた問題は<b>まちがい復習</b>に自動でたまります。</li>
+<li>最後に<b>まとめテスト</b>で80点以上なら合格です。</li>
+<li><b>初級コース</b>（18レッスン）で毎月の明細が作れるようになったら、<b>中級コース</b>（13レッスン）で残業代・算定基礎届・月額変更・年末調整・法定調書、労働保険・住民税・雇用保険・有給休暇などの1年の手続きまで、1人でできるようにします。</li>
+</ol>
+<p class="note">記録はこのブラウザの中だけに保存されます。どこにも送信しません。別の端末や別のブラウザでは記録は引きつがれません。<br>
+料率などの数字は<b>令和8年（2026年）度</b>の、協会けんぽ愛知・農林水産業の雇用保険の場合です（計算アプリの初期設定と同じ）。所得税は<b>令和9年（2027年）1月からの新しい税額表</b>で説明します。料率は毎年かわるので、実際の計算は計算アプリの「設定」を確認してください。</p>
+<button class="btn gray" onclick="resetAll()">記録を全部消す</button>
+</div>
+</section>
+
+<!-- ===== レッスン一覧／本文 ===== -->
+<section id="lessons">
+<div id="lessonList"></div>
+<div id="lessonBody" style="display:none"></div>
+</section>
+
+<!-- ===== 計算ドリル ===== -->
+<section id="drill">
+<div class="card">
+<h2>計算ドリル</h2>
+<p class="note">数字は毎回ランダムです。電卓を使ってOK。答えを入れて「答え合わせ」を押すと、とき方が出ます。</p>
+<label>問題の種類</label>
+<select id="drillType"></select>
+<div id="drillQ" style="margin-top:10px"></div>
+<div id="drillScore" class="note" style="margin-top:8px"></div>
+</div>
+</section>
+
+<!-- ===== まとめテスト ===== -->
+<section id="test">
+<div class="card">
+<h2>まとめテスト（20問）</h2>
+<p class="note">コースのレッスンからランダムに20問。80点以上で合格です。</p>
+<button class="btn" onclick="startTest('初')">初級テスト</button>
+<button class="btn" onclick="startTest('中')">中級テスト</button>
+<div id="testBest" class="note"></div>
+<div id="testArea"></div>
+</div>
+</section>
+
+<!-- ===== まちがい復習 ===== -->
+<section id="review">
+<div class="card">
+<h2>まちがい復習</h2>
+<p class="note">まちがえた問題がここにたまります。正解すると消えます。</p>
+<div id="reviewArea"></div>
+</div>
+</section>
+
+<!-- ===== 用語集 ===== -->
+<section id="words">
+<div class="card">
+<h2>用語集</h2>
+<input type="text" id="wordSearch" placeholder="ことばで探す（例：標準報酬）">
+<div id="wordList" style="margin-top:8px"></div>
+</div>
+</section>
+
+<!-- ===== 1年の流れ ===== -->
+<section id="year">
+<div class="card">
+<h2>給与担当の1年</h2>
+<p class="note">毎月の給与計算に加えて、決まった月にやる仕事があります。「いつ・なにを」を表にしました。印刷して机に貼っておくのがおすすめです。</p>
+<div id="yearTable"></div>
+</div>
+</section>
+
+</main>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+
+/* ===== 料率（令和8年度・協会けんぽ愛知・農林水産業の雇用保険） ===== */
+const R={health:9.93,care:1.62,support:0.23,pension:18.3,empE:6,empEgen:5};
+// 本人負担の端数：50銭以下切捨て、50銭超切上げ
+function half(x){x=Math.round(x*100)/100;const f=Math.floor(x);return (x-f)<=0.5?f:f+1}
+/* 標準報酬月額表（健保） */
+const STD=[58,68,78,88,98,104,110,118,126,134,142,150,160,170,180,190,200,220,240,260,280,300,320,340,360,380,410,440,470,500,530,560,590,620,650,680,710,750,790,830,880,930,980,1030,1090,1150,1210,1270,1330,1390].map(x=>x*1000);
+const UP=[63,73,83,93,101,107,114,122,130,138,146,155,165,175,185,195,210,230,250,270,290,310,330,350,370,395,425,455,485,515,545,575,605,635,665,695,730,770,810,855,905,955,1005,1055,1115,1175,1235,1295,1355,Infinity].map(x=>x*1000);
+function stdOf(pay){const i=UP.findIndex(u=>pay<u);return STD[i]}
+/* 源泉所得税 月額 甲欄（令和9年分 電算機計算の特例）。税額表と数円ちがうことがあります */
+function taxMonthly(A,n){
+  A=Math.floor(A);if(A<=0)return 0;
+  let k;if(A<=169444)k=57500;else if(A<300000)k=Math.ceil(A*0.3+6667);else if(A<550000)k=Math.ceil(A*0.2+36667);else if(A<=708330)k=Math.ceil(A*0.1+91667);else k=162500;
+  let b;if(A<=2120833)b=51667;else if(A<=2162499)b=40000;else if(A<=2204166)b=26667;else if(A<=2245833)b=13334;else b=0;
+  const B=A-k-b-31667*n;if(B<=0)return 0;
+  let t;
+  if(B<=162500)t=B*0.05105;else if(B<=275000)t=B*0.10210-8296;else if(B<=579166)t=B*0.20420-36374;
+  else if(B<=750000)t=B*0.23483-54113;else if(B<=1500000)t=B*0.33693-130688;else if(B<=3333333)t=B*0.40840-237893;else t=B*0.45945-408061;
+  return Math.max(0,Math.round(t/10)*10);
+}
+
+/* ===== 保存（このブラウザの中だけ） ===== */
+const KEY='kk_learn_v1';
+let D=Object.assign({done:{},wrong:{},drill:{n:0,ok:0},best:0,last:null},JSON.parse(localStorage.getItem(KEY)||'{}'));
+function save(){localStorage.setItem(KEY,JSON.stringify(D))}
+function resetAll(){if(confirm('学習の記録を全部消します。よろしいですか？')){localStorage.removeItem(KEY);location.reload()}}
+
+/* ===== 共通の図 ===== */
+function bigFlow(){return `<div class="flow">
+<div class="box b-pay"><b>① 総支給額（そうしきゅうがく）</b><br>会社が払うお給料の合計。基本給＋残業代＋手当＋通勤手当</div>
+<div class="arrow">▼ ひく</div>
+<div class="box b-soc"><b>② 社会保険料</b><br>健康保険・介護保険・厚生年金・雇用保険（＋子ども・子育て支援金）</div>
+<div class="arrow">▼ 「①−通勤手当−②」が税金のもとになる</div>
+<div class="box b-tax"><b>③ 税金</b><br>所得税（源泉所得税）と 住民税</div>
+<div class="arrow">▼ ①から②と③をひいた残り</div>
+<div class="box b-net"><b>④ 差引支給額（さしひきしきゅうがく）＝手取り</b><br>本人の口座にふりこむ金額</div>
+</div>
+<div class="point">合言葉は<b>「もらう → 保険 → 税金 → 手取り」</b>。この順番は絶対にかわりません。</div>`}
+
+/* 例の社員（すべてのレッスンで使う） */
+const EX=(()=>{const base=240000,ot=15000,com=10000,total=base+ot+com,std=260000;
+  const h=half(std*(R.health+R.support)/100/2),p=half(std*R.pension/100/2),e=half(total*R.empE/1000);
+  const soc=h+p+e,taxable=total-com-soc,it=taxMonthly(taxable,0),jumin=10000,net=total-soc-it-jumin;
+  return{base,ot,com,total,std,h,p,e,soc,taxable,it,jumin,net}})();
+function exSlip(){const x=EX;return `<div class="slip">
+<div class="b-pay"><div class="h c-pay">支給</div><table>
+<tr><td>基本給</td><td class="n">${fmt(x.base)}</td></tr><tr><td>残業手当</td><td class="n">${fmt(x.ot)}</td></tr><tr><td>通勤手当</td><td class="n">${fmt(x.com)}</td></tr>
+<tr class="tot"><td>総支給額</td><td class="n">${fmt(x.total)}</td></tr></table></div>
+<div class="b-soc"><div class="h c-soc">控除（社会保険）</div><table>
+<tr><td>健康保険（支援金こみ）</td><td class="n">${fmt(x.h)}</td></tr><tr><td>厚生年金</td><td class="n">${fmt(x.p)}</td></tr><tr><td>雇用保険</td><td class="n">${fmt(x.e)}</td></tr>
+<tr class="tot"><td>社会保険 計</td><td class="n">${fmt(x.soc)}</td></tr></table></div>
+<div class="b-tax"><div class="h c-tax">控除（税金）</div><table>
+<tr><td>所得税</td><td class="n">${fmt(x.it)}</td></tr><tr><td>住民税</td><td class="n">${fmt(x.jumin)}</td></tr></table></div>
+<div class="b-net"><table><tr class="tot"><td class="c-net">差引支給額</td><td class="n c-net">${fmt(x.net)}</td></tr></table></div>
+</div>`}
+function stackBar(){const x=EX,t=x.total;const w=v=>(v/t*100).toFixed(1)+'%';
+  return `<div class="stack"><div style="width:${w(x.net)};background:var(--net)">手取り ${fmt(x.net)}</div><div style="width:${w(x.soc)};background:var(--soc)">社保</div><div style="width:${w(x.it+x.jumin)};background:var(--tax)">税</div></div>
+<p class="note">総支給 ${fmt(t)}円のうち、手取りは約${Math.round(x.net/t*100)}%。残りが保険と税金です。</p>`}
+
+/* ===== レッスン ===== */
+// q: [問題, [選択肢...], 正解の番号(0から), 解説]
+const LESSONS=[
+{st:'ステージ1　全体のしくみ',id:'L1',t:'給与明細は3つのブロック',s:'まず明細の「形」を覚える',
+body:()=>`<div class="goal">ゴール：給与明細を見て「支給」「控除」「差引支給額」の3つを指させる。</div>
+<p>給与明細は、どの会社でもだいたい<b>3つのブロック</b>でできています。</p>
+<ol><li><span class="c-pay">支給</span>：会社が払うお金（プラス）</li><li><span class="c-soc">控</span><span class="c-tax">除</span>（こうじょ）：お給料から先にひいておくお金（マイナス）</li><li><span class="c-net">差引支給額</span>：実際にふりこむお金（＝手取り）</li></ol>
+<p>このアプリで何度も出てくる「例の社員さん」の明細です。</p>${exSlip()}
+<div class="point"><b>差引支給額 ＝ 総支給額 − 控除の合計</b><br>${fmt(EX.total)} − ${fmt(EX.soc+EX.it+EX.jumin)} ＝ ${fmt(EX.net)}</div>
+${stackBar()}
+<p>「控除」とは、本人のかわりに会社が<b>先に預かって、国や市町村に納める</b>お金です。会社がもらうお金ではありません。これを<b>天引き（てんびき）</b>とも言います。</p>`,
+q:[['給与明細の「差引支給額」とは？',['会社が払う合計','本人の口座にふりこむ金額','税金の合計'],1,'差引支給額＝手取り。総支給からひく物を全部ひいた残りです。'],
+['「控除」したお金はどうなる？',['会社のもうけになる','会社が預かって、国や市町村などに納める','本人に年末に返す'],1,'控除は「預かり金」。会社が代わりに納めます。会社の物ではありません。'],
+['総支給30万円、控除の合計6万円。差引支給額は？',['36万円','24万円','30万円'],1,'30万−6万＝24万円。']]},
+
+{st:'ステージ1　全体のしくみ',id:'L2',t:'総支給額をつくる',s:'基本給・手当・通勤手当',
+body:()=>`<div class="goal">ゴール：総支給額に何が入るか、通勤手当だけ特別なことを言える。</div>
+<p>総支給額は、その月に払うお給料を全部たしたものです。</p>
+<table><tr><th>種類</th><th>例</th><th>ポイント</th></tr>
+<tr><td>基本給</td><td>月給・日給×日数・時給×時間</td><td>毎月ほぼ同じ</td></tr>
+<tr><td>残業手当など</td><td>残業・休日・深夜</td><td>月によってかわる</td></tr>
+<tr><td>手当</td><td>家族手当・役職手当など</td><td>会社のルール（就業規則）で決まる</td></tr>
+<tr><td>通勤手当</td><td>電車代・ガソリン代</td><td><b>所得税はかからない</b>（上限あり）</td></tr></table>
+<div class="caution"><b>通勤手当は「半分だけ特別」</b><br>・所得税：かからない（電車・バスなら月15万円まで。車や自転車は距離で上限がきまる）<br>・社会保険と雇用保険：<b>ふくめて計算する</b><br>ここをまちがえる人がとても多いです。</div>
+<div class="ex">例の社員さん：基本給${fmt(EX.base)}＋残業${fmt(EX.ot)}＋通勤${fmt(EX.com)}＝<b>${fmt(EX.total)}円</b>（総支給額）</div>
+<h3>残業代のもと</h3>
+<p>残業代は「1時間あたりのお給料 × 1.25 × 残業時間」が基本です（法定時間外。深夜はさらに＋0.25、法定休日は1.35）。1時間あたりの金額は「月給（家族手当・通勤手当などは除く）÷ 1か月の平均の所定労働時間」で出します。</p>`,
+q:[['通勤手当に所得税はかかる？',['かかる','上限までならかからない','全額いつでもかからない'],1,'電車・バスは月15万円まで非課税。上限をこえた分には所得税がかかります。'],
+['雇用保険料を計算するとき、通勤手当は？',['ふくめる','ふくめない'],0,'社会保険・雇用保険では通勤手当も「報酬」「賃金」としてふくめます。所得税だけ別あつかい。'],
+['法定の時間外労働（残業）の割増率の基本は？',['1.0倍','1.25倍','2倍'],1,'時間外は25%増し（1.25倍）が基本。月60時間をこえる分は50%増しです。']]},
+
+{st:'ステージ1　全体のしくみ',id:'L3',t:'ひかれるお金は2種類',s:'社会保険料と税金',
+body:()=>`<div class="goal">ゴール：控除を「社会保険」と「税金」の2つのグループに分けられる。</div>
+${bigFlow()}
+<table><tr><th>グループ</th><th>中身</th><th>何のため？</th></tr>
+<tr><td class="c-soc">社会保険</td><td>健康保険・介護保険・厚生年金・雇用保険・子ども子育て支援金</td><td>病気・老後・失業にそなえる「保険」</td></tr>
+<tr><td class="c-tax">税金</td><td>所得税・住民税</td><td>国と市町村への税金</td></tr></table>
+<div class="point"><b>順番がだいじ</b>：先に社会保険料を出す → それをひいた残りで所得税を出す。<br>社会保険料をまちがえると、所得税もまちがえます。</div>
+<p>このほか、会社によっては「社宅代」「組合費」などを引くこともあります（労使協定が必要）。これは税金の計算には関係しません。</p>`,
+q:[['社会保険料と所得税、先に計算するのは？',['社会保険料','所得税','どちらでもよい'],0,'所得税は「社会保険料をひいた後の金額」で決まるので、社会保険料が先です。'],
+['住民税はどちらのグループ？',['社会保険','税金'],1,'住民税は市町村（と県）の税金です。'],
+['雇用保険はどちらのグループ？',['社会保険','税金'],0,'雇用保険は失業などにそなえる保険です。']]},
+
+{st:'ステージ2　社会保険',id:'L4',t:'社会保険の全体像',s:'4つの保険と「労使折半」',
+body:()=>`<div class="goal">ゴール：保険の名前・だれのため・何%かをざっくり言える。</div>
+<table><tr><th>保険</th><th>だれが入る</th><th>本人の負担（令和8年度）</th></tr>
+<tr><td>健康保険</td><td>75歳まで</td><td>標準報酬 × ${R.health}% ÷ 2</td></tr>
+<tr><td>子ども・子育て支援金</td><td>健康保険と同じ</td><td>標準報酬 × ${R.support}% ÷ 2（令和8年4月分から）</td></tr>
+<tr><td>介護保険</td><td><b>40歳〜64歳</b>だけ</td><td>標準報酬 × ${R.care}% ÷ 2</td></tr>
+<tr><td>厚生年金</td><td>70歳まで</td><td>標準報酬 × ${R.pension}% ÷ 2</td></tr>
+<tr><td>雇用保険</td><td>週20時間以上など</td><td>実際の総支給 × ${R.empE}/1000（農林水産業）</td></tr></table>
+<p class="note">健康保険の料率は都道府県でちがいます（ここは協会けんぽ愛知）。雇用保険は業種でちがい、一般の会社は本人${R.empEgen}/1000です。</p>
+<div class="point"><b>労使折半（ろうしせっぱん）</b>：健康保険・介護・支援金・厚生年金は、<b>会社と本人で半分ずつ</b>払います。だから「÷2」が出てきます。<br>雇用保険は折半ではなく、会社のほうが多く払います。労災保険は<b>全額会社</b>なので明細には出ません。</div>
+<div class="flow"><div class="box b-soc"><b>本人の負担</b>：給与からひく</div><div class="arrow">＋</div><div class="box b-gray"><b>会社の負担</b>：会社が自分のお金で払う</div><div class="arrow">▼ 合わせて翌月末に年金事務所へ納める（口座振替）</div></div>`,
+q:[['介護保険料をひくのは何歳の人？',['20歳以上','40歳〜64歳','65歳以上'],1,'介護保険（第2号）は40歳〜64歳。65歳からは市町村が別に集めるので給与からはひきません。'],
+['「労使折半」とは？',['会社が全部払う','会社と本人で半分ずつ','本人が全部払う'],1,'健康保険・厚生年金などは半分ずつです。'],
+['労災保険の本人負担は？',['半分','なし（全額会社）','雇用保険と同じ'],1,'労災保険は全額会社負担。給与からはひきません。'],
+['厚生年金に入るのは何歳まで？',['65歳','70歳','75歳'],1,'厚生年金は70歳になると終わります。健康保険は75歳まで。']]},
+
+{st:'ステージ2　社会保険',id:'L5',t:'標準報酬月額ってなに？',s:'毎月の保険料が「ほぼ同じ」理由',
+body:()=>`<div class="goal">ゴール：健康保険・厚生年金は「実際の給与」ではなく「標準報酬月額」で計算すると言える。</div>
+<p>健康保険と厚生年金は、毎月の給与をそのまま使いません。給与を<b>キリのいい金額（等級）</b>に置きかえた<b>標準報酬月額</b>を使います。</p>
+<table><tr><th>報酬月額（3か月の平均）</th><th>標準報酬月額</th></tr>
+<tr><td>250,000円以上 270,000円未満</td><td class="n"><b>260,000円</b></td></tr>
+<tr><td>270,000円以上 290,000円未満</td><td class="n">280,000円</td></tr>
+<tr><td>290,000円以上 310,000円未満</td><td class="n">300,000円</td></tr></table>
+<p>例の社員さんは平均${fmt(EX.total)}円なので、標準報酬月額は<b>${fmt(EX.std)}円</b>です。残業が少しふえても減っても、保険料は<b>かわりません</b>。</p>
+<h3>いつ決まる？（3つのタイミング）</h3>
+<div class="flow">
+<div class="box b-soc"><b>① 入社したとき（資格取得時決定）</b><br>見込みの月給で決める</div><div class="arrow">▼</div>
+<div class="box b-soc"><b>② 毎年1回（定時決定＝算定基礎届）</b><br>4月・5月・6月の給与の平均 → 9月分から新しい額。7月10日までに届け出</div><div class="arrow">▼</div>
+<div class="box b-soc"><b>③ 給与が大きくかわったとき（随時改定＝月額変更届）</b><br>基本給など「固定の給与」がかわり、3か月の平均が<b>2等級以上</b>かわったら、4か月目から新しい額</div></div>
+<div class="caution">残業がふえただけ（固定の給与はそのまま）では月額変更になりません。「固定の給与がかわった」＋「2等級以上」の両方が必要です。</div>
+<p class="note">雇用保険だけは標準報酬を使わず、毎月の実際の総支給で計算します（次の次のレッスン）。</p>`,
+q:[['健康保険料はどの金額をもとに計算する？',['その月の総支給額','標準報酬月額','手取り額'],1,'健康保険・厚生年金は標準報酬月額で計算します。'],
+['算定基礎届で使うのは何月の給与？',['1〜3月','4〜6月','10〜12月'],1,'4・5・6月の平均で決め、9月分の保険料から使います。'],
+['基本給が上がり、3か月平均で標準報酬が1等級だけ上がった。月額変更は？',['する','しない'],1,'月額変更（随時改定）は2等級以上の差が条件です。1等級なら次の算定基礎届まで待ちます。'],
+['残業が多くて3か月平均が3等級上がった。基本給はそのまま。月額変更は？',['する','しない'],1,'固定の給与（基本給・手当など）がかわっていないので、月額変更の対象になりません。']]},
+
+{st:'ステージ2　社会保険',id:'L6',t:'健康保険・介護・支援金の計算',s:'×料率÷2と、端数のルール',
+body:()=>{const x=EX,c=half(x.std*(R.health+R.support+R.care)/100/2);return `<div class="goal">ゴール：標準報酬月額から健康保険料（本人分）を自分で計算できる。</div>
+<div class="point"><b>本人分 ＝ 標準報酬月額 × 料率 ÷ 2</b><br>料率は「健康保険 ${R.health}% ＋ 支援金 ${R.support}%」、40〜64歳はさらに「＋介護 ${R.care}%」</div>
+<div class="ex"><b>例（39歳以下）</b><br>${fmt(x.std)} × (${R.health}+${R.support})% ÷ 2 ＝ ${fmt(x.std)} × ${(R.health+R.support).toFixed(2)}% ÷ 2 ＝ <b>${fmt(x.h)}円</b></div>
+<div class="ex"><b>例（45歳＝介護あり）</b><br>${fmt(x.std)} × (${R.health}+${R.support}+${R.care})% ÷ 2 ＝ ${fmt(x.std)} × ${(R.health+R.support+R.care).toFixed(2)}% ÷ 2 ＝ <b>${fmt(c)}円</b></div>
+<h3>1円未満の端数（はすう）</h3>
+<div class="point">給与からひく本人分は<b>50銭以下は切り捨て、50銭をこえたら切り上げ</b>。<br>例：13,208.50円 → 13,208円 ／ 13,208.51円 → 13,209円</div>
+<h3>介護保険はいつから・いつまで？</h3>
+<p><b>40歳になった月</b>から（正確には40歳の誕生日の前日がある月）、<b>65歳になった月の前の月</b>までです。1日生まれの人は1か月早くなるので注意。</p>`},
+q:[['標準報酬26万円・35歳。健康保険（支援金こみ）の料率合計は？',['9.93%','10.16%','11.78%'],1,'9.93＋0.23＝10.16%。介護は40歳からなので入りません。'],
+['本人分の端数 0.50円 はどうする？',['切り捨て','切り上げ','四捨五入と同じ'],0,'50銭「以下」は切り捨て。50銭をこえたら切り上げです。'],
+['4月15日生まれの人が40歳になった。介護保険は何月分から？',['3月分','4月分','5月分'],1,'40歳の誕生日の前日（4月14日）がある4月分からです。']]},
+
+{st:'ステージ2　社会保険',id:'L7',t:'厚生年金の計算',s:'18.3%を半分ずつ',
+body:()=>`<div class="goal">ゴール：厚生年金保険料（本人分）を計算できる。</div>
+<div class="point"><b>本人分 ＝ 標準報酬月額 × ${R.pension}% ÷ 2</b><br>料率は全国・全員同じ。年齢で料率はかわりません。</div>
+<div class="ex">例：${fmt(EX.std)} × ${R.pension}% ÷ 2 ＝ <b>${fmt(EX.p)}円</b></div>
+<p>厚生年金の標準報酬月額は<b>88,000円〜650,000円</b>の範囲です（健康保険は58,000円〜1,390,000円）。月給が100万円でも、厚生年金は65万円で計算します。</p>
+<div class="caution">70歳になったら厚生年金はひきません（健康保険は75歳まで）。</div>`,
+q:[['標準報酬30万円。厚生年金の本人分は？',['54,900円','27,450円','18,300円'],1,'300,000×18.3%÷2＝27,450円。'],
+['厚生年金の標準報酬月額の上限は？',['65万円','139万円','上限なし'],0,'厚生年金は65万円が上限。健康保険は139万円が上限です。'],
+['厚生年金の料率は都道府県でちがう？',['ちがう','全国同じ'],1,'厚生年金は全国同じ18.3%。都道府県でちがうのは協会けんぽの健康保険です。']]},
+
+{st:'ステージ2　社会保険',id:'L8',t:'雇用保険の計算',s:'これだけ「毎月の実際の金額」',
+body:()=>`<div class="goal">ゴール：雇用保険料を計算できる。健康保険との違いを言える。</div>
+<div class="point"><b>本人分 ＝ その月の総支給額（通勤手当こみ） × 料率</b><br>農林水産業：${R.empE}/1000（＝0.6%）、一般の会社：${R.empEgen}/1000（令和8年度）</div>
+<div class="ex">例：${fmt(EX.total)} × ${R.empE}/1000 ＝ <b>${fmt(EX.e)}円</b>（端数は健康保険と同じルール）</div>
+<table><tr><th></th><th>健康保険・厚生年金</th><th>雇用保険</th></tr>
+<tr><td>もとの金額</td><td>標準報酬月額（キリのいい額）</td><td>その月の実際の総支給</td></tr>
+<tr><td>毎月の金額</td><td>ほぼ同じ</td><td>残業などで毎月かわる</td></tr>
+<tr><td>年齢</td><td>介護40〜64歳など</td><td>年齢で免除なし</td></tr></table>
+<div class="caution">料率は毎年4月にかわることがあります。4月1日以後に締め日がくる給与から新しい料率です。</div>`,
+q:[['雇用保険料のもとになる金額は？',['標準報酬月額','その月の総支給額（通勤手当こみ）','通勤手当をのぞいた額'],1,'雇用保険はその月に実際に払う賃金の総額。通勤手当もふくみます。'],
+['総支給20万円・農林水産業（6/1000）。雇用保険の本人分は？',['1,000円','1,200円','2,000円'],1,'200,000×6÷1000＝1,200円。'],
+['雇用保険料は毎月同じ？',['同じ','総支給がかわれば、かわる'],1,'実際の総支給で計算するので、残業がふえれば保険料もふえます。']]},
+
+{st:'ステージ2　社会保険',id:'L9',t:'社会保険はいつの分？',s:'入社・退職の月と「翌月徴収」',
+body:()=>`<div class="goal">ゴール：入社月・退職月に社会保険料をひくかどうか判断できる。</div>
+<p>健康保険・厚生年金は<b>「月単位」</b>です。そして多くの会社は、<b>前の月の分を、今月の給与からひく（翌月徴収）</b>ようにしています。</p>
+<div class="flow"><div class="box b-soc">4月分の保険料</div><div class="arrow">▼ 5月に払う給与からひく</div><div class="box b-soc">5月分の保険料</div><div class="arrow">▼ 6月に払う給与からひく</div></div>
+<h3>入社と退職のルール</h3>
+<table><tr><th>場面</th><th>ルール</th></tr>
+<tr><td>入社</td><td>入社した月の分から保険料がかかる（1日だけでも1か月分）</td></tr>
+<tr><td>退職</td><td><b>退職日の次の日</b>が資格喪失日。喪失日がある月の<b>前の月</b>の分までかかる</td></tr></table>
+<div class="ex"><b>例</b><br>・3月31日退職 → 喪失日4月1日 → <b>3月分まで</b>かかる<br>・3月30日退職 → 喪失日3月31日 → <b>2月分まで</b>（3月分はかからない）</div>
+<div class="caution">月末退職だと、最後の給与で2か月分（前月分＋当月分）をひくことがあります。雇用保険は月単位ではなく、払う給与ごとに計算します。</div>`,
+q:[['3月31日に退職。健康保険料は何月分まで？',['2月分','3月分','4月分'],1,'喪失日は4月1日。その前の月（3月分）までかかります。'],
+['3月20日に退職。健康保険料は何月分まで？',['2月分','3月分'],0,'喪失日は3月21日。その前の月＝2月分までです。'],
+['翌月徴収の会社で、5月に払う給与からひくのは何月分？',['4月分','5月分','6月分'],0,'前の月（4月分）の保険料をひきます。']]},
+
+{st:'ステージ3　税金',id:'L10',t:'所得税のもとになる金額',s:'課税対象額を出す',
+body:()=>`<div class="goal">ゴール：「社会保険料等控除後の給与等の金額」を自分で出せる。</div>
+<div class="flow">
+<div class="box b-pay">総支給額 ${fmt(EX.total)}</div><div class="arrow">▼ − 通勤手当（非課税）${fmt(EX.com)}</div>
+<div class="box b-gray">課税される支給額 ${fmt(EX.total-EX.com)}</div><div class="arrow">▼ − 社会保険料の合計 ${fmt(EX.soc)}</div>
+<div class="box b-tax"><b>社会保険料等控除後の給与等の金額 ${fmt(EX.taxable)}</b><br>（このアプリでは「課税対象額」とよびます）</div></div>
+<div class="point"><b>課税対象額 ＝ 総支給 − 非課税の通勤手当 − 社会保険料の合計</b><br>社会保険料には、健康保険・介護・支援金・厚生年金・雇用保険を<b>全部</b>入れます。</div>
+<div class="caution">住民税はここではひきません。住民税は所得税とは別に決まっています（L12）。</div>`,
+q:[['課税対象額を出すとき、ひかないものは？',['通勤手当','雇用保険料','住民税'],2,'住民税は課税対象額の計算に関係しません。'],
+['総支給25万（通勤1万をふくむ）、社保合計3.5万。課税対象額は？',['21.5万円','20.5万円','24万円'],1,'25万−1万−3.5万＝20.5万円。'],
+['雇用保険料は課税対象額の計算でひく？',['ひく','ひかない'],0,'雇用保険料も社会保険料なので、ひきます。']]},
+
+{st:'ステージ3　税金',id:'L11',t:'源泉所得税を税額表で出す',s:'甲欄・乙欄・扶養の人数',
+body:()=>`<div class="goal">ゴール：税額表を「どの行・どの列」で見るか分かる。</div>
+<p>毎月の所得税は、国税庁の<b>「給与所得の源泉徴収税額表（月額表）」</b>で引きます。見るのは2つだけ。</p>
+<ol><li><b>行</b>：課税対象額（L10で出した金額）がどの範囲に入るか</li>
+<li><b>列</b>：<b>甲欄</b>か<b>乙欄</b>か。甲欄なら<b>扶養親族等の数</b>（0人、1人…）</li></ol>
+<table><tr><th>欄</th><th>どんな人？</th></tr>
+<tr><td>甲欄</td><td>この会社に「扶養控除等申告書」を出した人（メインの勤め先）</td></tr>
+<tr><td>乙欄</td><td>申告書を出していない人（ほかがメインの勤め先など）。税額は高め</td></tr></table>
+<div class="ex">例の社員さん（甲欄・扶養0人）：課税対象額${fmt(EX.taxable)}円 → 所得税 <b>約${fmt(EX.it)}円</b>（令和9年分）<br>もし扶養1人なら <b>約${fmt(taxMonthly(EX.taxable,1))}円</b>。扶養がふえると税金は減ります。</div>
+<h3>令和9年（2027年）1月から税額表がかわります</h3>
+<div class="point">・基礎控除などが引き上げられたので、<b>同じ給与でも税金は少し安く</b>なります。<br>・新しく<b>防衛特別所得税（1%）</b>が始まり、復興特別所得税は2.1%→<b>1.1%</b>に。合わせると今までと同じ<b>102.1%</b>なので、表を見るだけなら気にしなくてOK。<br>・<b>令和9年1月以後に支払う給与</b>から新しい表を使います（12月分の給与でも、1月に払うなら新しい表）。</div>
+<p class="note">計算アプリでは「電算機計算の特例」という式で出すので、税額表と数円ちがうことがあります。どちらも正しいやり方です。</p>
+<h3>納める日</h3>
+<p>ひいた所得税は、<b>翌月10日</b>までに税務署へ納めます。社員が10人未満で「納期の特例」の届けを出していれば、<b>年2回（7月10日と1月20日）</b>にまとめて納められます。</p>`,
+q:[['税額表で見る「列」を決めるのは？',['年齢','甲欄・乙欄と扶養親族等の数','住所'],1,'甲・乙と、甲欄なら扶養の人数で列が決まります。'],
+['扶養控除等申告書を出していない人は？',['甲欄','乙欄','税金なし'],1,'申告書がなければ乙欄。税額が高くなります。'],
+['令和8年12月分の給与を、令和9年1月10日に払う。使う税額表は？',['令和8年分','令和9年分'],1,'税額表は「支払う日」で決まります。1月に払うので令和9年分です。'],
+['扶養親族がふえると、毎月の所得税は？',['ふえる','へる','かわらない'],1,'扶養がふえると控除がふえるので税金はへります。']]},
+
+{st:'ステージ3　税金',id:'L12',t:'住民税は「計算しない」',s:'通知書の金額をそのままひく',
+body:()=>`<div class="goal">ゴール：住民税は自分で計算せず、通知書の金額をひくと分かる。</div>
+<p>住民税は<b>去年（1〜12月）の所得</b>をもとに、<b>市町村が計算</b>してくれます。会社は届いた金額をひくだけです。</p>
+<div class="flow">
+<div class="box b-gray">1月：会社が「給与支払報告書」を市町村に出す（1月31日まで）</div><div class="arrow">▼</div>
+<div class="box b-gray">5月：市町村から「特別徴収税額決定通知書」がとどく</div><div class="arrow">▼</div>
+<div class="box b-tax"><b>6月〜翌年5月</b>：通知書の月割り額を毎月の給与からひく（6月だけ端数で金額がちがうことが多い）</div><div class="arrow">▼</div>
+<div class="box b-gray">ひいた分を<b>翌月10日</b>までに各市町村へ納める（10人未満で特例なら年2回）</div></div>
+<div class="caution">・入社1年目の人は、去年の所得がないので住民税がないことが多い。<br>・退職すると、残りを最後の給与でまとめてひく（1〜5月の退職は原則まとめて）か、本人が自分で払う（普通徴収）に切りかえる。<br>・<b>賞与からは住民税をひきません</b>。</div>`,
+q:[['住民税の金額はだれが計算する？',['会社','市町村','税務署'],1,'市町村が計算して、通知書で知らせてくれます。'],
+['住民税を新しい金額でひき始めるのは何月？',['1月','4月','6月'],2,'6月から翌年5月までの12回でひきます。'],
+['賞与から住民税はひく？',['ひく','ひかない'],1,'住民税は毎月の給与からだけひきます。']]},
+
+{st:'ステージ4　明細を完成させる',id:'L13',t:'1枚の明細を最初から最後まで',s:'今までの全部をつなげる',
+body:()=>{const x=EX;return `<div class="goal">ゴール：1人分の給与明細を、順番どおりに完成できる。</div>
+<p>例の社員さん：35歳・扶養0人・標準報酬${fmt(x.std)}円・農林水産業・住民税は通知書で月${fmt(x.jumin)}円。</p>
+<table>
+<tr><th>手順</th><th>計算</th><th>答え</th></tr>
+<tr><td>① 総支給</td><td>${fmt(x.base)}＋${fmt(x.ot)}＋${fmt(x.com)}</td><td class="n c-pay">${fmt(x.total)}</td></tr>
+<tr><td>② 健康保険</td><td>${fmt(x.std)}×${(R.health+R.support).toFixed(2)}%÷2</td><td class="n c-soc">${fmt(x.h)}</td></tr>
+<tr><td>③ 厚生年金</td><td>${fmt(x.std)}×${R.pension}%÷2</td><td class="n c-soc">${fmt(x.p)}</td></tr>
+<tr><td>④ 雇用保険</td><td>${fmt(x.total)}×${R.empE}/1000</td><td class="n c-soc">${fmt(x.e)}</td></tr>
+<tr><td>⑤ 社保 計</td><td>②＋③＋④</td><td class="n c-soc">${fmt(x.soc)}</td></tr>
+<tr><td>⑥ 課税対象額</td><td>①−通勤${fmt(x.com)}−⑤</td><td class="n">${fmt(x.taxable)}</td></tr>
+<tr><td>⑦ 所得税</td><td>⑥を税額表（甲欄・0人）で</td><td class="n c-tax">${fmt(x.it)}</td></tr>
+<tr><td>⑧ 住民税</td><td>通知書の額</td><td class="n c-tax">${fmt(x.jumin)}</td></tr>
+<tr class="tot"><td>⑨ 差引支給額</td><td>①−⑤−⑦−⑧</td><td class="n c-net">${fmt(x.net)}</td></tr></table>
+<div class="point"><b>チェックのコツ</b>：手取りはだいたい総支給の75〜85%。大きくはずれていたら、どこかがまちがっています。</div>
+<p>「計算ドリル」の<b>「明細を全部つくる」</b>で、数字をかえて何回も練習しましょう。</p>`},
+q:[['明細づくりの正しい順番は？',['税金→社会保険→手取り','社会保険→税金→手取り','手取り→税金→社会保険'],1,'社会保険料が決まらないと所得税が決まりません。'],
+['所得税の税額表を引くのは、どの金額？',['総支給額','総支給−通勤手当−社会保険料','差引支給額'],1,'社会保険料等控除後の給与等の金額で引きます。'],
+['総支給30万で手取りが15万になった。どう考える？',['正しい','どこかがまちがっている可能性が高い'],1,'ふつうは75〜85%くらい。半分なら計算や入力ミスをうたがいましょう。']]},
+
+{st:'ステージ5　賞与（ボーナス）',id:'L14',t:'賞与の計算',s:'毎月の給与とちがう3つのポイント',
+body:()=>{const b=503600,sb=Math.floor(b/1000)*1000;return `<div class="goal">ゴール：賞与の社会保険料と所得税の出し方を言える。</div>
+<table><tr><th></th><th>毎月の給与</th><th>賞与</th></tr>
+<tr><td>健康保険・厚生年金</td><td>標準報酬月額 × 料率</td><td><b>標準賞与額</b>（1,000円未満切り捨て）× 料率</td></tr>
+<tr><td>雇用保険</td><td>総支給 × 料率</td><td>賞与額 × 料率（同じ）</td></tr>
+<tr><td>所得税</td><td>月額表</td><td><b>前の月の給与</b>（社保控除後）で「算出率」を見て、賞与（社保控除後）× 率</td></tr>
+<tr><td>住民税</td><td>ひく</td><td><b>ひかない</b></td></tr></table>
+<div class="ex"><b>例</b>：賞与 ${fmt(b)}円 → 標準賞与額 ${fmt(sb)}円（1,000円未満切り捨て）<br>
+健康保険 ${fmt(sb)}×${(R.health+R.support).toFixed(2)}%÷2＝${fmt(half(sb*(R.health+R.support)/100/2))}円 ／ 厚生年金 ${fmt(sb)}×${R.pension}%÷2＝${fmt(half(sb*R.pension/100/2))}円 ／ 雇用保険 ${fmt(b)}×${R.empE}/1000＝${fmt(half(b*R.empE/1000))}円</div>
+<h3>上限</h3><p>健康保険は<b>年度（4月〜翌3月）の合計で573万円</b>まで、厚生年金は<b>1回150万円</b>までです。</p>
+<h3>賞与の所得税（算出率の表）</h3><p>「賞与に対する源泉徴収税額の算出率の表」で、<b>前の月の給与の社保控除後の金額</b>と扶養の人数から「率」を探し、<b>賞与から社保をひいた額 × 率</b>で出します。前の月に給与がない場合や、賞与が前月給与の10倍をこえる場合は、月額表を使う別の方法になります。</p>
+<div class="caution">賞与を払ったら<b>5日以内に「賞与支払届」</b>を年金事務所に出します（出し忘れが多い！）。</div>`},
+q:[['賞与 312,700円 の標準賞与額は？',['312,700円','312,000円','313,000円'],1,'1,000円未満を切り捨てて312,000円です。'],
+['賞与の所得税で「率」を決めるのは？',['賞与の金額','前の月の給与（社保控除後）と扶養の人数','年齢'],1,'前月の給与（社保控除後）と扶養の人数で算出率を決めます。'],
+['賞与から住民税はひく？',['ひく','ひかない'],1,'住民税は毎月の給与からだけです。'],
+['賞与支払届の期限は？',['支給から5日以内','翌月10日','7月10日'],0,'支給日から5日以内に年金事務所へ出します。']]},
+
+{st:'ステージ6　年末調整',id:'L15',t:'年末調整のしくみ',s:'1年分の「答え合わせ」',
+body:()=>`<div class="goal">ゴール：年末調整が「1年分の精算」だと説明できる。</div>
+<p>毎月の所得税は、税額表で出した<b>だいたいの金額（仮の金額）</b>です。12月に<b>1年分の正しい税金</b>を計算して、ひきすぎなら返し（還付）、足りなければ追加でひきます（徴収）。これが<b>年末調整</b>です。</p>
+<div class="flow">
+<div class="box b-pay">① 1年間の給与・賞与の合計（通勤手当のぞく）</div><div class="arrow">▼ 給与所得控除をひく（収入に応じて表で決まる）</div>
+<div class="box b-gray">② 給与所得</div><div class="arrow">▼ 所得控除をひく：社会保険料・生命保険料・地震保険料・iDeCo・基礎控除・配偶者・扶養など</div>
+<div class="box b-tax">③ 課税所得（1,000円未満切り捨て）× 税率（5%〜45%）</div><div class="arrow">▼ 住宅ローン控除などをひいて、× 102.1%（100円未満切り捨て）</div>
+<div class="box b-tax">④ 1年の正しい税額</div><div class="arrow">▼ 毎月ひいた合計とくらべる</div>
+<div class="box b-net">⑤ ひきすぎ → 返す（還付）／ 足りない → ひく（徴収）</div></div>
+<h3>集める書類（3＋α）</h3>
+<table><tr><th>書類</th><th>わかること</th></tr>
+<tr><td>扶養控除等（異動）申告書</td><td>扶養している家族（1年の最初に出してもらう）</td></tr>
+<tr><td>基礎控除・配偶者控除等・所得金額調整控除 申告書</td><td>本人と配偶者の所得</td></tr>
+<tr><td>保険料控除申告書</td><td>生命保険・地震保険・国民年金・iDeCoなど（証明書を添付）</td></tr>
+<tr><td>住宅借入金等特別控除申告書</td><td>住宅ローン（2年目以降）</td></tr></table>
+<div class="point"><b>令和8年分のポイント</b>：基礎控除が引き上げられ（合計所得132万円以下なら104万円など）、扶養親族の条件も<b>合計所得62万円以下（給与だけなら年収136万円以下）</b>に広がりました。毎月の税額表は改正前のままなので、12月の年末調整で<b>還付が多めに出やすい</b>年です。</div>
+<div class="caution">年末調整をしない人：年収2,000万円をこえる人、乙欄の人、12月までに退職した人（一部をのぞく）。</div>`,
+q:[['年末調整とは？',['新しい税金','1年分の所得税の精算','住民税の計算'],1,'毎月の仮の所得税を、1年分の正しい税額と比べて精算します。'],
+['生命保険料控除の書類はどれ？',['扶養控除等申告書','保険料控除申告書','給与支払報告書'],1,'保険料控除申告書に証明書をつけて出してもらいます。'],
+['乙欄の人の年末調整は？',['する','しない'],1,'乙欄の人は年末調整をしません（本人が確定申告）。'],
+['令和8年分から、給与だけの家族が扶養に入れる年収の目安は？',['103万円以下','123万円以下','136万円以下'],2,'令和8年分から合計所得62万円以下＝給与だけなら年収136万円以下になりました。']]},
+
+{st:'ステージ6　年末調整',id:'L16',t:'1月の大仕事',s:'源泉徴収票・給与支払報告書・法定調書',
+body:()=>`<div class="goal">ゴール：1月にだす書類と期限を言える。</div>
+<table><tr><th>書類</th><th>出す先</th><th>期限</th></tr>
+<tr><td>源泉徴収票</td><td>本人</td><td>1月31日まで</td></tr>
+<tr><td>給与支払報告書</td><td>社員が住む市町村（1月1日の住所）</td><td>1月31日まで</td></tr>
+<tr><td>法定調書合計表（＋一定以上の源泉徴収票）</td><td>税務署</td><td>1月31日まで</td></tr>
+<tr><td>納期の特例分の所得税（7〜12月分）</td><td>税務署</td><td>1月20日まで</td></tr></table>
+<div class="point">年末調整の結果 ＝ 源泉徴収票の中身 ＝ 給与支払報告書の中身。<b>12月の年末調整が正しければ、1月の書類は写すだけ</b>です。</div>
+<p class="note">退職した人には、退職後1か月以内に源泉徴収票をわたします。</p>`,
+q:[['給与支払報告書を出す先は？',['税務署','社員が住む市町村','年金事務所'],1,'住民税の計算のもとになるので、市町村に出します。'],
+['源泉徴収票を本人にわたす期限は？',['12月25日','1月31日','3月15日'],1,'1月31日までです。'],
+['納期の特例で、7〜12月分の所得税を納める期限は？',['1月10日','1月20日','1月31日'],1,'納期の特例は7月10日（1〜6月分）と1月20日（7〜12月分）。']]},
+
+{st:'ステージ7　プロをめざす',id:'L17',t:'入社と退職の手続き',s:'だれに・いつまでに',
+body:()=>`<div class="goal">ゴール：入社・退職のときの届け出を、期限つきで言える。</div>
+<h3>入社したとき</h3>
+<table><tr><th>届け出</th><th>出す先</th><th>期限</th></tr>
+<tr><td>健康保険・厚生年金 資格取得届</td><td>年金事務所</td><td>入社から5日以内</td></tr>
+<tr><td>雇用保険 資格取得届</td><td>ハローワーク</td><td>入社した月の翌月10日まで</td></tr>
+<tr><td>扶養控除等申告書を受け取る</td><td>会社で保管</td><td>最初の給与まで</td></tr></table>
+<p>マイナンバー・基礎年金番号・雇用保険被保険者番号（前の会社がある人）・前の会社の源泉徴収票（年の途中入社）も集めます。</p>
+<h3>退職したとき</h3>
+<table><tr><th>届け出</th><th>出す先</th><th>期限</th></tr>
+<tr><td>健康保険・厚生年金 資格喪失届（保険証の回収など）</td><td>年金事務所</td><td>退職日の次の日から5日以内</td></tr>
+<tr><td>雇用保険 資格喪失届・離職証明書</td><td>ハローワーク</td><td>退職日の次の日から10日以内</td></tr>
+<tr><td>住民税の異動届</td><td>市町村</td><td>退職した月の翌月10日まで</td></tr>
+<tr><td>源泉徴収票</td><td>本人</td><td>退職後1か月以内</td></tr></table>`,
+q:[['健康保険・厚生年金の資格取得届の期限は？',['入社から5日以内','翌月10日','1か月以内'],0,'5日以内に年金事務所へ。'],
+['雇用保険の資格取得届はどこに出す？',['年金事務所','ハローワーク','税務署'],1,'雇用保険はハローワークです。'],
+['退職者に源泉徴収票をわたす期限は？',['退職後1か月以内','翌年1月31日','わたさなくてよい'],0,'退職後1か月以内にわたします。']]},
+
+{st:'ステージ7　プロをめざす',id:'L18',t:'よくあるミスとチェック表',s:'プロは「確かめ方」を知っている',
+body:()=>`<div class="goal">ゴール：毎月の給与計算を、自分でチェックできる。</div>
+<h3>よくあるミス ベスト8</h3>
+<ol>
+<li>40歳になった人の<b>介護保険</b>をひき忘れる／65歳でやめ忘れる</li>
+<li>9月分からの<b>新しい標準報酬月額</b>（算定基礎）にかえ忘れる</li>
+<li>4月の<b>雇用保険料率</b>、3月分の<b>健康保険料率</b>の改定をわすれる</li>
+<li>通勤手当を<b>所得税の計算に入れてしまう</b>／社会保険の計算からはずしてしまう</li>
+<li>扶養の人数が変わったのに<b>税額表の列</b>をかえない</li>
+<li>6月の<b>住民税の切りかえ</b>をわすれる</li>
+<li><b>賞与支払届</b>（5日以内）を出しわすれる</li>
+<li>退職月の社会保険料を<b>2か月分</b>ひくのをわすれる／ひきすぎる</li></ol>
+<h3>毎月のチェック表</h3>
+<table>
+<tr><td>□</td><td>勤怠（出勤日・残業時間）は締め日どおり？</td></tr>
+<tr><td>□</td><td>入社・退職・誕生日（40歳・65歳・70歳・75歳）の人はいる？</td></tr>
+<tr><td>□</td><td>標準報酬月額・料率は最新？（3月・4月・9月はとくに）</td></tr>
+<tr><td>□</td><td>扶養の人数に変更はない？</td></tr>
+<tr><td>□</td><td>手取りが先月とくらべて大きくかわった人は、理由を説明できる？</td></tr>
+<tr><td>□</td><td>総支給・控除の合計を、全員分で先月とくらべた？</td></tr></table>
+<div class="point">プロのコツ：<b>先月と比べる</b>。かわった所に「理由」があれば正しい、理由がなければまちがい。</div>`,
+q:[['給与計算のチェックで一番かんたんで強い方法は？',['全部もう一度計算する','先月とくらべて、ちがう所の理由を確かめる','本人に聞く'],1,'先月との差に理由があるかを見るのが、プロのチェック方法です。'],
+['新しい標準報酬月額（算定基礎）を使い始めるのは？',['7月分','9月分','10月分'],1,'9月分の保険料からです（翌月徴収なら10月に払う給与から）。'],
+['40歳になった社員がいる。かえるのは？',['雇用保険料','介護保険料を追加','厚生年金をやめる'],1,'40歳から介護保険料がかかります。']]}
+];
+
+/* ===== 中級コース ===== */
+LESSONS.forEach(L=>L.c='初');
+// 例の単価（M1・M2で使う）
+const MX=(()=>{const base=220000,yaku=10000,kazoku=10000,com=8000,kyujitsu=105,hours=8;
+  const mh=(365-kyujitsu)*hours/12,unit=Math.round((base+yaku)/mh);
+  const ot=20,sn=3,hol=8,a=Math.round(unit*1.25*ot),b=Math.round(unit*0.25*sn),c=Math.round(unit*1.35*hol);
+  const days=(365-kyujitsu)/12,day=Math.floor((base+yaku)/days),kek=day*2,late=Math.floor(unit*1.5);
+  return{base,yaku,kazoku,com,kyujitsu,hours,mh,unit,ot,sn,hol,a,b,c,days,day,kek,late}})();
+// 年末調整の例（M5）
+function kyuyoShotoku(pay){ // 収入180万超660万未満（年末調整のしかたの表と同じ結果）
+  const A=Math.floor(pay/4/1000)*1000;
+  if(pay<=3600000)return Math.round(A*2.8)-80000;return Math.round(A*3.2)-440000}
+function rateTax(t){t=Math.floor(t/1000)*1000;if(t<=0)return 0;
+  if(t<=1950000)return t*0.05;if(t<=3300000)return t*0.1-97500;if(t<=6950000)return t*0.2-427500;if(t<=9000000)return t*0.23-636000;return t*0.33-1536000}
+function seiho(p){if(p<=20000)return p;if(p<=40000)return Math.ceil(p/2+10000);if(p<=80000)return Math.ceil(p/4+20000);return 40000}
+const NX=(()=>{const pay=3600000,soc=543600,shp=80000,sh=seiho(shp),jishin=12000,kiso=990000,gs=kyuyoShotoku(pay);
+  const ded=soc+sh+jishin+kiso,kazei=Math.floor((gs-ded)/1000)*1000,zei=rateTax(kazei),nen=Math.floor(zei*1.021/100)*100,paid=72000;
+  return{pay,soc,shp,sh,jishin,kiso,gs,ded,kazei,zei,nen,paid,diff:paid-nen}})();
+
+const LESSONS2=[
+{st:'中級ステージ1　残業代と欠勤',id:'M1',t:'残業代をくわしく計算する',s:'1時間の単価・割増率・農業の特例',
+body:()=>{const x=MX;return `<div class="goal">ゴール：1時間あたりの単価を出し、時間外・深夜・休日の割増賃金を自分で計算できる。</div>
+<h3>ステップ1　1時間あたりの単価</h3>
+<div class="point"><b>単価 ＝ 月給（除外する手当をのぞく）÷ 1か月の平均の所定労働時間</b><br>平均の所定労働時間 ＝（365日 − 年間休日）× 1日の所定労働時間 ÷ 12</div>
+<p><b>のぞく手当（7つ）</b>：家族手当・通勤手当・別居手当・子女教育手当・住宅手当（人によって金額がちがうもの）・臨時の手当・1か月をこえるごとに払うもの（賞与など）。<br>名前ではなく<b>中身</b>で決めます。全員一律の「住宅手当」はのぞけません。</p>
+<div class="ex"><b>例</b>：基本給${fmt(x.base)}・役職手当${fmt(x.yaku)}・家族手当${fmt(x.kazoku)}・通勤手当${fmt(x.com)}。年間休日${x.kyujitsu}日、1日${x.hours}時間。<br>
+平均の所定労働時間 ＝（365−${x.kyujitsu}）×${x.hours}÷12 ＝ ${x.mh.toFixed(2)}時間<br>
+単価 ＝（${fmt(x.base)}＋${fmt(x.yaku)}）÷ ${x.mh.toFixed(2)} ＝ <b>${fmt(x.unit)}円</b>（円未満は四捨五入）<br>
+※家族手当と通勤手当はのぞきます。</div>
+<h3>ステップ2　割増率</h3>
+<table><tr><th>どんな時間？</th><th>率</th></tr>
+<tr><td>時間外（1日8時間・週40時間をこえた分）</td><td class="n">1.25</td></tr>
+<tr><td>時間外が月60時間をこえた分（中小企業も令和5年4月から）</td><td class="n">1.50</td></tr>
+<tr><td>深夜（夜10時〜朝5時）</td><td class="n">＋0.25</td></tr>
+<tr><td>時間外 かつ 深夜</td><td class="n">1.50</td></tr>
+<tr><td>法定休日（週1日の休み）に働いた</td><td class="n">1.35</td></tr>
+<tr><td>法定休日 かつ 深夜</td><td class="n">1.60</td></tr>
+<tr><td>所定は7時間で8時間まで働いた（法定内残業）</td><td class="n">1.00（割増なし）</td></tr></table>
+<div class="ex"><b>例</b>：時間外${x.ot}時間（うち深夜${x.sn}時間）、法定休日${x.hol}時間<br>
+時間外 ${fmt(x.unit)}×1.25×${x.ot} ＝ ${fmt(x.a)}円<br>深夜の上乗せ ${fmt(x.unit)}×0.25×${x.sn} ＝ ${fmt(x.b)}円<br>休日 ${fmt(x.unit)}×1.35×${x.hol} ＝ ${fmt(x.c)}円<br>合計 <b>${fmt(x.a+x.b+x.c)}円</b></div>
+<h3>端数のルール</h3>
+<p>・<b>1か月の合計時間</b>で、30分未満を切り捨て・30分以上を1時間に切り上げるのはOK。<b>毎日の切り捨てはNG</b>（働いた分を払わないことになる）。<br>・単価や合計の1円未満は四捨五入してOK。</p>
+<div class="caution"><b>農業の会社は要注意</b><br>農業・畜産・養蚕・水産の仕事は、労働基準法41条で「労働時間・休日」のルールが外れます。だから<b>時間外と休日の割増は法律上は不要</b>です。<br>でも<b>深夜の割増（0.25）と有給休暇は必要</b>です。林業はこの特例に入りません。<br>就業規則で「残業代を払う」と決めていれば、そのとおり払います。まず自分の会社の規則を確認しましょう。</div>
+<div class="point"><b>最低賃金のチェック</b>：単価（残業代・通勤手当・家族手当・皆勤手当・賞与はのぞく）が最低賃金以上か確かめます。愛知県は<b>令和8年10月1日から1,195円</b>。毎年10月ごろかわります。</div>`},
+q:[['1時間単価を出すとき、のぞく手当は？',['役職手当','家族手当','基本給'],1,'家族手当・通勤手当・住宅手当などは除外します。役職手当はのぞきません。'],
+['時間外で、しかも深夜の時間の割増率は？',['1.25','1.50','1.60'],1,'時間外1.25＋深夜0.25＝1.50です。'],
+['法定休日に働いた時間の割増率は？',['1.25','1.35','1.50'],1,'法定休日は35%増しの1.35です。'],
+['残業時間を「毎日」15分未満切り捨てにしてよい？',['よい','だめ'],1,'毎日の切り捨ては不可。1か月の合計で30分未満切り捨て・30分以上切り上げならOKです。'],
+['農業の仕事で、法律上どうしても必要な割増は？',['時間外の割増','休日の割増','深夜の割増'],2,'農業などは労働時間・休日のルールが外れますが、深夜割増は必要です。']]},
+
+{st:'中級ステージ1　残業代と欠勤',id:'M2',t:'欠勤・遅刻・早退の控除',s:'ノーワーク・ノーペイと減給の上限',
+body:()=>{const x=MX;return `<div class="goal">ゴール：欠勤・遅刻の分を就業規則どおりに差し引ける。「ひいてはいけない額」も分かる。</div>
+<p>働かなかった時間の分は、お給料を払わなくてよい、というのが<b>ノーワーク・ノーペイ</b>の考え方です。ただし<b>計算方法は会社の就業規則（給与規程）で決めておく</b>必要があります。</p>
+<table><tr><th>1日分の決め方の例</th><th>特徴</th></tr>
+<tr><td>月給 ÷ 1か月の<b>平均</b>の所定労働日数</td><td>毎月同じ金額でわかりやすい（おすすめ）</td></tr>
+<tr><td>月給 ÷ <b>その月</b>の所定労働日数</td><td>月によって1日分の額がかわる</td></tr>
+<tr><td>月給 ÷ その月の暦日数（30日・31日）</td><td>1日分が小さくなる</td></tr></table>
+<div class="ex"><b>例</b>（M1と同じ人）：平均の所定労働日数 ＝（365−${x.kyujitsu}）÷12 ＝ ${x.days.toFixed(2)}日<br>
+1日分 ＝（${fmt(x.base)}＋${fmt(x.yaku)}）÷ ${x.days.toFixed(2)} ＝ ${fmt(x.day)}円（円未満切り捨て）<br>
+<b>欠勤2日</b> → ${fmt(x.day)}×2 ＝ <b>${fmt(x.kek)}円</b>をひく<br>
+<b>遅刻1時間30分</b> → 単価${fmt(x.unit)}×1.5 ＝ <b>${fmt(x.late)}円</b>をひく</div>
+<div class="caution"><b>ひきすぎに注意（減給の制裁）</b><br>遅刻5分を「30分」としてひくなど、働かなかった分より多くひくのは<b>罰（減給の制裁）</b>になります。就業規則に書いてあることが必要で、さらに<br>・1回の額は平均賃金の1日分の<b>半分まで</b><br>・合計は1か月の給与の<b>10分の1まで</b><br>という上限があります（労働基準法91条）。</div>
+<div class="point"><b>ほかのポイント</b><br>・<b>有給休暇</b>で休んだ日は欠勤ではないので、ひきません。<br>・雇用保険料と所得税は、<b>欠勤控除をひいた後の総支給</b>で計算します。<br>・健康保険・厚生年金は標準報酬月額なので、その月はかわりません（ただし算定基礎届の「支払基礎日数」に影響）。</div>`},
+q:[['欠勤控除の計算方法はどこで決める？',['担当者がその月に決める','就業規則（給与規程）','税務署'],1,'就業規則に書いておく必要があります。'],
+['有給休暇で休んだ日は控除する？',['する','しない'],1,'有給休暇は「お給料が出る休み」なので控除しません。'],
+['遅刻5分を30分としてひくのは？',['ふつうの欠勤控除','減給の制裁（上限あり・規則が必要）'],1,'働かなかった分をこえる部分は罰になり、労基法91条の上限があります。'],
+['欠勤控除があった月の雇用保険料は？',['控除前の金額で計算','控除後の総支給で計算'],1,'実際に払う賃金で計算するので、控除後の金額です。']]},
+
+{st:'中級ステージ2　標準報酬を自分で決める',id:'M3',t:'算定基礎届を自分でつくる',s:'支払基礎日数・除く月・年間平均',
+body:()=>{const m=[265000,271000,189000],avg=Math.floor((m[0]+m[1])/2);return `<div class="goal">ゴール：4〜6月の給与から、算定基礎届の標準報酬月額を自分で決められる。</div>
+<div class="flow">
+<div class="box b-soc"><b>① だれを出す？</b><br>7月1日にいる全員。ただし6月1日以降に入社した人、7〜9月に月額変更をする人はのぞく</div><div class="arrow">▼</div>
+<div class="box b-soc"><b>② どの給与？</b><br>4月・5月・6月に<b>支払った</b>給与（締め日ではなく支払日で数える）</div><div class="arrow">▼</div>
+<div class="box b-soc"><b>③ 使える月か？</b><br>支払基礎日数が<b>17日以上</b>の月だけ使う（短時間労働者は11日以上）</div><div class="arrow">▼</div>
+<div class="box b-soc"><b>④ 平均して、等級表で決める</b><br>1円未満切り捨て → 9月分から新しい額</div></div>
+<h3>支払基礎日数とは</h3>
+<table><tr><th>給与の形</th><th>数え方</th></tr>
+<tr><td>月給の人</td><td>暦の日数（30日・31日）。欠勤した日があればその分ひく</td></tr>
+<tr><td>日給・時給の人</td><td>実際に出勤した日数（有給休暇の日もふくむ）</td></tr></table>
+<h3>報酬に入れるもの・入れないもの</h3>
+<table><tr><th>入れる</th><th>入れない</th></tr>
+<tr><td>基本給・残業代・各種手当・<b>通勤手当</b>（6か月定期は÷6）・食事や社宅など現物の分</td><td>年3回以下の賞与・お祝い金・見舞金・出張旅費</td></tr></table>
+<div class="ex"><b>例（日給の人）</b>：4月 ${fmt(m[0])}円（20日）、5月 ${fmt(m[1])}円（21日）、6月 ${fmt(m[2])}円（<b>15日</b>）<br>
+6月は17日未満なので使わない → 平均 (${fmt(m[0])}＋${fmt(m[1])})÷2 ＝ ${fmt(avg)}円 → 標準報酬月額 <b>${fmt(stdOf(avg))}円</b></div>
+<div class="point"><b>農業でよくある「年間平均」</b>：毎年4〜6月が繁忙期で給与が高い仕事なら、本人の同意を得て<b>前年7月〜今年6月の1年間の平均</b>で決める方法（保険者算定）が使えることがあります。4〜6月の平均と1年の平均で2等級以上ちがうことなどが条件です。</div>
+<div class="caution">提出は<b>7月1日〜10日</b>。電子申請もできます。決まった額は9月分の保険料から（翌月徴収なら10月に払う給与から）使います。</div>`},
+q:[['算定基礎届で使う給与は？',['4〜6月に働いた分','4〜6月に支払った分','1〜3月に支払った分'],1,'支払日で数えます。3月分を4月に払うなら、それが「4月の給与」です。'],
+['月給の人で、5月（31日）に2日欠勤した。支払基礎日数は？',['31日','29日','21日'],1,'月給の人は暦日数から欠勤日数をひきます。31−2＝29日。'],
+['日給の人で、6月の出勤が15日だった。6月は？',['平均に入れる','平均に入れない'],1,'17日未満の月は使いません。'],
+['6月10日に入社した人の算定基礎届は？',['出す','出さない'],1,'6月1日以降に入社した人は対象外。入社時の額が翌年8月まで続きます。']]},
+
+{st:'中級ステージ2　標準報酬を自分で決める',id:'M4',t:'月額変更（随時改定）を判定する',s:'3つの条件と4か月目',
+body:()=>{const now=260000,ni=STD.indexOf(now),m=[296000,301000,299000],avg=Math.floor((m[0]+m[1]+m[2])/3),ns=stdOf(avg),nj=STD.indexOf(ns);
+return `<div class="goal">ゴール：月額変更をするか・しないか、いつからかを判定できる。</div>
+<div class="point"><b>3つ全部そろったら月額変更</b><br>① <b>固定的賃金</b>がかわった（上がった・下がった）<br>② かわった月から3か月とも、支払基礎日数が17日以上<br>③ 3か月の平均の標準報酬が、今より<b>2等級以上</b>ちがう<br>→ <b>4か月目</b>から新しい標準報酬月額</div>
+<table><tr><th>固定的賃金（きっかけになる）</th><th>非固定的賃金（きっかけにならない）</th></tr>
+<tr><td>基本給・役職手当・家族手当・住宅手当・<b>通勤手当</b>・時給や日給の単価・給与体系の変更</td><td>残業代・深夜手当・皆勤手当など月でかわるもの</td></tr></table>
+<p>平均を出すときは、残業代も<b>ふくめた</b>3か月の全部の報酬を使います。「きっかけ」は固定給、「平均」は全部、と覚えましょう。</p>
+<div class="ex"><b>例</b>：今の標準報酬 ${fmt(now)}円（${ni+1}等級）。4月支払の給与から基本給が25,000円アップ。<br>
+4月 ${fmt(m[0])}・5月 ${fmt(m[1])}・6月 ${fmt(m[2])} → 平均 ${fmt(avg)}円 → ${fmt(ns)}円（${nj+1}等級）<br>
+${nj-ni}等級アップ → <b>月額変更する。7月分から${fmt(ns)}円</b>。この人は今年の算定基礎届は出しません。</div>
+<div class="caution"><b>ひっかけ注意</b><br>・固定給が<b>上がった</b>のに、残業が減って平均が<b>下がった</b>（2等級ダウン）→ 方向が逆なので<b>月額変更しない</b>。<br>・逆に固定給が下がって平均が上がった場合も、しません。<br>・届け出は「すみやかに」。年金事務所へ「月額変更届」。</div>`},
+q:[['月額変更のきっかけになるのは？',['残業代がふえた','通勤手当がかわった','賞与がふえた'],1,'通勤手当は固定的賃金。定期代の変更もきっかけになります。'],
+['3か月平均の計算に残業代は？',['ふくめる','ふくめない'],0,'きっかけは固定給ですが、平均には残業代もふくめます。'],
+['5月支払の給与から昇給。条件がそろったら何月分から改定？',['6月分','7月分','8月分'],2,'5・6・7月の3か月を見て、4か月目の8月分から改定です。'],
+['昇給したのに、残業が減って平均は2等級下がった。月額変更は？',['する','しない'],1,'固定給の変化（上がった）と平均の変化（下がった）の向きが同じときだけ対象です。']]},
+
+{st:'中級ステージ3　年末調整を1人で',id:'M5',t:'年末調整を自分で計算する',s:'給与所得 → 所得控除 → 年税額 → 過不足',
+body:()=>{const x=NX;return `<div class="goal">ゴール：1人分の年末調整を、電卓で最後まで計算できる。</div>
+<p><b>例</b>：年収${fmt(x.pay)}円（給与だけ・通勤手当のぞく）、社会保険料${fmt(x.soc)}円、生命保険料（新制度・一般）年${fmt(x.shp)}円、地震保険料${fmt(x.jishin)}円、扶養なし、毎月ひいた所得税の合計${fmt(x.paid)}円。令和8年分。</p>
+<table><tr><th>手順</th><th>計算</th><th class="n">金額</th></tr>
+<tr><td>① 給与所得</td><td>${fmt(x.pay)}÷4＝900,000 → ×2.8−80,000<br><span class="note">660万円未満は「年末調整のしかた」の表で引く</span></td><td class="n">${fmt(x.gs)}</td></tr>
+<tr><td>② 社会保険料控除</td><td>1年間に給与からひいた全額</td><td class="n">${fmt(x.soc)}</td></tr>
+<tr><td>③ 生命保険料控除</td><td>80,000円 → 上限40,000円</td><td class="n">${fmt(x.sh)}</td></tr>
+<tr><td>④ 地震保険料控除</td><td>5万円まで全額</td><td class="n">${fmt(x.jishin)}</td></tr>
+<tr><td>⑤ 基礎控除</td><td>合計所得132万円超336万円以下（令和8・9年分）</td><td class="n">${fmt(x.kiso)}</td></tr>
+<tr><td>⑥ 課税所得</td><td>①−（②〜⑤）、1,000円未満切り捨て</td><td class="n">${fmt(x.kazei)}</td></tr>
+<tr><td>⑦ 所得税</td><td>${fmt(x.kazei)}×5%</td><td class="n">${fmt(x.zei)}</td></tr>
+<tr><td>⑧ 年税額</td><td>⑦×102.1%、100円未満切り捨て</td><td class="n c-tax">${fmt(x.nen)}</td></tr>
+<tr class="tot"><td>⑨ 過不足</td><td>ひいた合計${fmt(x.paid)}−⑧</td><td class="n c-net">${x.diff>=0?'還付 ':'不足 '}${fmt(Math.abs(x.diff))}</td></tr></table>
+<h3>覚える表（よく使う所だけ）</h3>
+<table><tr><th>項目</th><th>ルール</th></tr>
+<tr><td>給与所得控除</td><td>180万超360万以下：収入×30%＋8万円／360万超660万以下：収入×20%＋44万円（令和8・9年分は190万円以下で74万円など特例あり）</td></tr>
+<tr><td>生命保険料控除（新制度）</td><td>2万円以下：全額／2万〜4万：÷2＋1万円／4万〜8万：÷4＋2万円／8万円超：4万円。一般・介護医療・個人年金の3つ、合計12万円まで</td></tr>
+<tr><td>地震保険料控除</td><td>5万円まで払った額</td></tr>
+<tr><td>扶養控除</td><td>一般38万円・特定（19〜22歳）63万円・老人48万円（同居老親58万円）</td></tr>
+<tr><td>基礎控除（令和8・9年分）</td><td>合計所得132万円以下104万円・132万超336万以下99万円・655万超2,350万以下62万円（そのほかは表で確認）</td></tr>
+<tr><td>税率（速算表）</td><td>195万円以下5%／330万円以下10%−97,500円／695万円以下20%−427,500円</td></tr></table>
+<div class="point">令和8年分は、基礎控除が上がったのに毎月の税額表は改正前のままでした。だから<b>還付が大きくなりやすい</b>年です。還付が多くてもあわてずに、計算どおりなら正しいです。</div>`},
+q:[['年税額を出すとき最後にかけるのは？（令和8年分）',['100%','102.1%','110%'],1,'復興特別所得税をふくめて102.1%。100円未満切り捨てです。'],
+['生命保険料（新・一般）を年10万円払った。控除額は？',['10万円','5万円','4万円'],2,'新制度は8万円をこえると上限の4万円です。'],
+['課税所得の端数は？',['1円未満切り捨て','1,000円未満切り捨て','四捨五入'],1,'課税所得は1,000円未満を切り捨てます。'],
+['年税額＜毎月ひいた合計 のときは？',['本人に返す（還付）','追加でひく（徴収）'],0,'ひきすぎなので返します。']]},
+
+{st:'中級ステージ3　年末調整を1人で',id:'M6',t:'年末調整のよくある場面',s:'中途入社・扶養の変更・退職者',
+body:()=>`<div class="goal">ゴール：ふつうでない人の年末調整も判断できる。</div>
+<table><tr><th>場面</th><th>どうする？</th></tr>
+<tr><td>年の途中で入社した</td><td>前の会社の<b>源泉徴収票</b>をもらい、支払金額・社会保険料・源泉徴収税額を<b>合算</b>して年末調整。もらえなければ年末調整せず、本人が確定申告</td></tr>
+<tr><td>年の途中で家族がふえた・へった</td><td><b>12月31日の状態</b>で判定（年末調整の時に見込みで判断）</td></tr>
+<tr><td>家族の年収が分からない</td><td>1年の<b>見込み</b>で判断。あとでちがったら再調整（1月31日まで）か本人の確定申告</td></tr>
+<tr><td>年の途中で退職した</td><td>原則<b>年末調整しない</b>（源泉徴収票をわたして本人が確定申告や次の会社で）。ただし12月の給与をもらった後の退職、死亡退職、パートで1年の給与が少なく、ほかで働く予定のない人の退職などは年末調整する</td></tr>
+<tr><td>乙欄の人・年収2,000万円超</td><td>年末調整しない</td></tr></table>
+<h3>扶養の条件（令和8年分から）</h3>
+<div class="point">扶養親族・同一生計配偶者：合計所得<b>62万円以下</b>（給与だけなら年収<b>136万円以下</b>）<br>配偶者特別控除：合計所得62万円超133万円以下<br>特定親族特別控除：19〜22歳で合計所得62万円超123万円以下</div>
+<h3>書類チェックのポイント</h3>
+<ol><li>生命保険の<b>新・旧</b>の区分と、証明書の金額があっているか</li><li>配偶者・家族の<b>所得の見込み</b>が書いてあるか</li><li>本人が自分で払った国民年金・国民健康保険（社会保険料控除）は証明書があるか</li><li>マイナンバー・住所が最新か（1月1日の住所の市町村に給与支払報告書を出す）</li></ol>
+<div class="caution">還付は<b>12月の給与</b>でまとめて返すのがふつう。会社がその月に納める源泉所得税で足りなければ、翌月以降の分から返します。</div>`,
+q:[['年の途中入社で、前の会社の源泉徴収票がない。',['今の会社の分だけで年末調整','年末調整しない（本人が確定申告）'],1,'前職分を合算できないので年末調整できません。'],
+['12月20日に子どもが生まれた。今年の扶養は？',['12月31日の状態で判定するので入る','来年から'],0,'12月31日の状態で判定します（16歳未満なので扶養控除はないが、人数の判定や住民税で必要）。'],
+['9月に退職した人の年末調整は？',['原則しない','必ずする'],0,'年の途中の退職者は原則しません。源泉徴収票をわたします。'],
+['令和8年分で、給与だけの配偶者の年収が130万円。',['同一生計配偶者（配偶者控除）の対象','配偶者特別控除の対象','どちらも対象外'],0,'136万円以下なら合計所得62万円以下なので、配偶者控除の対象です（本人の所得条件あり）。']]},
+
+{st:'中級ステージ3　年末調整を1人で',id:'M7',t:'源泉徴収票と法定調書合計表',s:'どの数字をどこに書く・どこに出す',
+body:()=>`<div class="goal">ゴール：年末調整の結果を源泉徴収票と合計表に書き、正しい先へ出せる。</div>
+<table><tr><th>源泉徴収票の欄</th><th>どこの数字？</th></tr>
+<tr><td>支払金額</td><td>1年の給与＋賞与（通勤手当のぞく）＝ M5の例の${fmt(NX.pay)}</td></tr>
+<tr><td>給与所得控除後の金額</td><td>給与所得 ＝ ${fmt(NX.gs)}</td></tr>
+<tr><td>所得控除の額の合計額</td><td>②〜⑤の合計 ＝ ${fmt(NX.ded)}</td></tr>
+<tr><td>源泉徴収税額</td><td>年末調整後の<b>年税額</b> ＝ ${fmt(NX.nen)}（毎月の合計ではない！）</td></tr>
+<tr><td>社会保険料等の金額・生命保険料の控除額など</td><td>年末調整の各控除</td></tr></table>
+<h3>だれの分を税務署に出す？</h3>
+<table><tr><th>人</th><th>税務署に出すのは</th></tr>
+<tr><td>年末調整をした社員</td><td>支払金額が500万円をこえる人</td></tr>
+<tr><td>年末調整をした役員</td><td>150万円をこえる人</td></tr>
+<tr><td>年の途中の退職者など（年末調整なし）</td><td>250万円をこえる人（役員は50万円）</td></tr>
+<tr><td>乙欄の人</td><td>50万円をこえる人</td></tr>
+<tr><td>年収2,000万円超</td><td>全員</td></tr></table>
+<p class="note">本人には全員分をわたします。市町村へは<b>給与支払報告書</b>を全員分（年の途中の退職者は30万円以下なら省略可）、総括表をつけて出します。</p>
+<h3>法定調書合計表</h3>
+<p>税務署に出す「まとめ」の1枚です。給与（人数・支払金額・源泉徴収税額の合計）、退職金、税理士などへの報酬、地代家賃などを書きます。<b>源泉徴収票を出さない人もふくめて全員分の合計</b>を書くのがポイントです。</p>
+<div class="caution">・期限はどれも<b>1月31日</b>。<br>・前々年に出した枚数が<b>100枚以上</b>の書類は、e-TaxやeLTAXで電子提出が必要。<br>・提出方法は改正されることがあるので、毎年秋に国税庁の「給与所得の源泉徴収票等の法定調書の作成と提出の手引」を確認。</div>`,
+q:[['源泉徴収票の「源泉徴収税額」は？',['毎月ひいた所得税の合計','年末調整後の年税額'],1,'年末調整で精算した後の年税額を書きます。'],
+['年末調整をした社員（役員でない）で、税務署に源泉徴収票を出すのは？',['全員','支払金額500万円超の人','250万円超の人'],1,'年末調整をした社員は500万円をこえる人だけです。'],
+['法定調書合計表の給与の人数は？',['税務署に源泉徴収票を出す人だけ','給与を払った全員'],1,'合計表には全員分の合計を書きます。'],
+['給与支払報告書を出す市町村は？',['会社のある市町村','社員の1月1日の住所の市町村'],1,'1月1日に住んでいる市町村に出します。']]},
+
+{st:'中級ステージ4　ひとり立ち',id:'M8',t:'法改正・料率改定を自分で調べる',s:'「いつの分から」を見ぬく',
+body:()=>`<div class="goal">ゴール：料率や法律がかわったとき、自分で調べて、正しい月から反映できる。</div>
+<table><tr><th>時期</th><th>かわるもの</th><th>見る所</th></tr>
+<tr><td>2〜3月</td><td>健康保険・介護保険の料率（3月分から）</td><td>協会けんぽ「都道府県単位保険料率」</td></tr>
+<tr><td>3〜4月</td><td>雇用保険料率（4月1日から）・子ども子育て支援金</td><td>厚生労働省「雇用保険料率」・協会けんぽ</td></tr>
+<tr><td>5月</td><td>住民税の金額</td><td>市町村の決定通知書</td></tr>
+<tr><td>8〜10月</td><td>最低賃金（10月ごろ）</td><td>都道府県の労働局</td></tr>
+<tr><td>秋〜12月</td><td>税制改正・年末調整のやり方・翌年の税額表</td><td>国税庁「年末調整がよくわかるページ」「源泉所得税の改正のあらまし」</td></tr></table>
+<h3>3つのステップ</h3>
+<div class="flow">
+<div class="box b-gray"><b>① 公式の情報で確かめる</b><br>ニュースやブログだけで決めない。国税庁・厚労省・協会けんぽ・年金機構・労働局・市町村のページで確認</div><div class="arrow">▼</div>
+<div class="box b-gray"><b>② 「いつの分から」を読む</b><br>「○月分から」「○月1日以後に支払う給与から」「○年分から」で、反映する給与がかわる</div><div class="arrow">▼</div>
+<div class="box b-gray"><b>③ 設定を直して、1人分を手で検算</b><br>計算アプリの「設定」と、この勉強ページの数字を直す。1人分を電卓で計算して合うか確かめる</div></div>
+<h3>「いつの分から」の読み方</h3>
+<table><tr><th>書き方</th><th>どの給与から？（翌月徴収・月末締め翌月払いの例）</th></tr>
+<tr><td>健康保険「3月分から」</td><td>3月分の保険料 → <b>4月に払う給与</b>からひく</td></tr>
+<tr><td>雇用保険「4月1日から」</td><td>4月1日以後に<b>締め日</b>がくる給与（4月末締め5月払い）から</td></tr>
+<tr><td>税額表「令和9年分」</td><td>令和9年1月1日以後に<b>支払う</b>給与から（12月分でも1月払いなら新しい表）</td></tr>
+<tr><td>最低賃金「10月1日から」</td><td>10月1日以後に<b>働いた分</b>から</td></tr></table>
+<div class="point">プロのコツ：毎年の「かわる月」を<b>カレンダーに先に書いておく</b>。このページの「1年の流れ」も見てください。</div>`,
+q:[['健康保険料率が「3月分から」かわった。翌月徴収の会社では？',['3月に払う給与から','4月に払う給与から','5月に払う給与から'],1,'3月分の保険料は4月の給与からひくので、4月払いから新料率です。'],
+['新しい税額表を使い始める基準は？',['働いた月','給与を支払う日','締め日'],1,'源泉徴収は支払う日で決まります。'],
+['料率がかわったと同僚から聞いた。まずすることは？',['すぐ設定を直す','公式のページで確かめる','来年まで待つ'],1,'必ず公式の情報で確かめてから直します。'],
+['料率を直した後にすることは？',['なにもしない','1人分を手で計算して検算する'],1,'設定ミスを防ぐため、1人分を手で検算します。']]}
+];
+LESSONS2.forEach(L=>L.c='中');
+LESSONS.push(...LESSONS2);
+/* ===== 中級：1年の手続き ===== */
+const YEAR_LESSONS=[
+{st:'中級ステージ4　1年の手続き',id:'Y1',t:'労働保険の年度更新',s:'6月1日〜7月10日の大仕事',
+body:()=>{const w=36000000,ro=Math.floor(w*13/1000),ko=Math.floor(w*(R.empE+9.5)/1000),ip=Math.floor(w*0.02/1000);return `<div class="goal">ゴール：年度更新で何を計算して、いつまでに出すか分かる。</div>
+<p>労働保険（<b>労災保険＋雇用保険</b>）の保険料は、年に1回まとめて申告して払います。これが<b>年度更新</b>です。</p>
+<div class="flow">
+<div class="box b-gray"><b>5月末</b>：労働局から申告書がとどく</div><div class="arrow">▼</div>
+<div class="box b-soc"><b>① 去年度の「確定」</b><br>去年4月〜今年3月に<b>実際に払った賃金の合計</b>（給与＋賞与、通勤手当こみ）× 料率 ＝ 確定保険料</div><div class="arrow">▼</div>
+<div class="box b-soc"><b>② 今年度の「概算」</b><br>今年4月〜来年3月の賃金の見込み × 今年の料率 ＝ 概算保険料（ふつうは去年と同じ額で見込む）</div><div class="arrow">▼</div>
+<div class="box b-tax"><b>③ 精算して払う</b><br>去年前払いした概算との差 ＋ 今年の概算 を<b>6月1日〜7月10日</b>に申告・納付</div></div>
+<div class="ex"><b>例</b>：去年度の賃金合計 ${fmt(w)}円（全員雇用保険あり）<br>
+労災保険（会社のみ・13/1000）${fmt(ro)}円<br>雇用保険（会社${9.5}/1000＋本人${R.empE}/1000）${fmt(ko)}円<br>一般拠出金（0.02/1000）${fmt(ip)}円<br>
+<span class="note">料率は計算アプリの初期値（農林水産業）の例。実際は申告書に書かれた料率を使う。</span></div>
+<div class="point"><b>準備するもの</b><br>・賃金台帳から、月ごと・人ごとの賃金を集計（労働局の「算定基礎賃金集計表」やExcelの計算支援ツールが使える）<br>・<b>役員</b>や、週20時間未満などで<b>雇用保険に入っていない人</b>は、雇用保険の集計から外す（労災は役員以外全員）<br>・本人からひいた雇用保険料も、ここで会社負担分といっしょに納める</div>
+<div class="caution">・概算保険料が<b>40万円以上</b>（労災か雇用の片方だけなら20万円以上）なら、<b>3回に分けて</b>払える（延納：7月10日・10月31日・1月31日）。<br>・電子申請や口座振替もできる。<br>・年度更新は「労働保険料」、算定基礎届は「社会保険料」。名前が似ているので混ぜない。</div>`},
+q:[['年度更新の申告・納付の期間は？',['4月1日〜4月30日','6月1日〜7月10日','12月1日〜1月31日'],1,'毎年6月1日〜7月10日です。'],
+['年度更新で使う賃金に、通勤手当は？',['ふくめる','ふくめない'],0,'労働保険の賃金には通勤手当もふくめます。'],
+['年度更新で申告する保険は？',['健康保険と厚生年金','労災保険と雇用保険','所得税と住民税'],1,'労働保険＝労災保険＋雇用保険です。'],
+['役員の報酬は雇用保険の集計に入れる？',['入れる','原則入れない'],1,'役員は原則として雇用保険に入らないので外します。']]},
+
+{st:'中級ステージ4　1年の手続き',id:'Y2',t:'住民税の1年',s:'1月の報告書から6月の切りかえまで',
+body:()=>`<div class="goal">ゴール：住民税の1年の流れと、入社・退職のときの手続きが分かる。</div>
+<table class="cal"><tr><td>1月31日まで</td><td>全員分の<b>給与支払報告書</b>（個人別明細書＋総括表）を、社員が1月1日に住む市町村へ出す。電子ならeLTAX</td></tr>
+<tr><td>5月</td><td>市町村から<b>特別徴収税額決定通知書</b>（会社用と本人用）がとどく。本人用はすぐ本人にわたす</td></tr>
+<tr><td>6月の給与</td><td>新しい金額に<b>切りかえ</b>。6月分だけ端数の関係で7月以降とちがう金額が多いので、通知書の「6月分」欄をそのまま使う</td></tr>
+<tr><td>毎月</td><td>ひいた額を<b>翌月10日</b>までに市町村ごとに納める</td></tr></table>
+<div class="point"><b>住民税の「納期の特例」は所得税とちがう日！</b><br>給与をもらう人が常時9人以下で市町村の承認を受けると、年2回にまとめられます。<br>・6月〜11月分 → <b>12月10日</b>まで<br>・12月〜翌年5月分 → <b>6月10日</b>まで<br>（所得税の特例は7月10日と1月20日。混ぜないように！）</div>
+<h3>入社・退職のとき</h3>
+<table><tr><th>場面</th><th>手続き</th></tr>
+<tr><td>前の会社で住民税をひかれていた人が入社</td><td>前の会社から「異動届」をもらう（または市町村に特別徴収への切替を申請）→ 続きを今の会社でひく</td></tr>
+<tr><td>退職した</td><td>退職した月の<b>翌月10日</b>までに<b>給与所得者異動届出書</b>を市町村へ。1〜5月の退職は、残りを最後の給与で<b>まとめてひく</b>のが原則</td></tr>
+<tr><td>住所がかわった</td><td>その年の5月までは前の市町村のまま。次の年に1月1日の住所の市町村にかわる</td></tr></table>`,
+q:[['給与支払報告書の提出期限は？',['1月31日','3月15日','5月31日'],0,'1月31日までに市町村へ出します。'],
+['住民税の「納期の特例」で、12月〜5月分を納める期限は？',['1月20日','6月10日','7月10日'],1,'住民税の特例は12月10日と6月10日。所得税の特例（7月10日・1月20日）と日にちがちがいます。'],
+['決定通知書の6月分が7月以降の額とちがう。どうする？',['7月以降と同じ額にそろえる','通知書の6月分の額をそのまま使う'],1,'端数を6月分で調整しているので、通知書どおりにひきます。'],
+['3月に退職する人の住民税は？',['原則、残りを最後の給与でまとめてひく','何もしない'],0,'1〜5月の退職は、5月分までの残りを一括でひくのが原則です。異動届も出します。']]},
+
+{st:'中級ステージ4　1年の手続き',id:'Y3',t:'源泉所得税の納付',s:'納付書の書き方と期限',
+body:()=>`<div class="goal">ゴール：ひいた所得税を、正しい書類で期限までに納められる。</div>
+<div class="flow">
+<div class="box b-tax"><b>① 集計</b><br>その月（特例なら半年）に<b>支払った</b>給与・賞与の人数・支給額・ひいた所得税を集計</div><div class="arrow">▼</div>
+<div class="box b-tax"><b>② 納付書を書く</b><br>「給与所得・退職所得等の所得税徴収高計算書（納付書）」。特例の会社は<b>納期特例分</b>の用紙を使う</div><div class="arrow">▼</div>
+<div class="box b-tax"><b>③ 納める</b><br>銀行・郵便局、e-Taxやダイレクト納付で納める</div></div>
+<table><tr><th>会社</th><th>期限</th></tr>
+<tr><td>ふつう</td><td>支払った月の<b>翌月10日</b></td></tr>
+<tr><td>納期の特例（常時10人未満・税務署の承認）</td><td>1〜6月分 → <b>7月10日</b>／7〜12月分 → <b>翌年1月20日</b></td></tr></table>
+<p class="note">期限が土日・祝日なら、次の平日まで。</p>
+<div class="point"><b>まちがえやすい所</b><br>・「働いた月」ではなく<b>「支払った月」</b>で集計する（3月分の給与を4月に払えば4月分）。<br>・年末調整で<b>還付</b>した分は、その月の納付額からひく（ひききれなければ翌月以降）。<br>・<b>税額が0円</b>の月（期間）でも、納付書（計算書）は出すのが原則。<br>・税理士などへの報酬からひいた所得税も、同じ納付書の別の欄で納める。</div>
+<div class="caution">期限に遅れると<b>不納付加算税</b>（原則10%、自分で気づいて納めれば5%）と<b>延滞税</b>がかかることがあります。カレンダーに必ず入れましょう。</div>`,
+q:[['所得税の納付で集計する月は？',['働いた月','給与を支払った月'],1,'源泉所得税は支払った月で集計します。'],
+['納期の特例で、7〜12月分の期限は？',['12月10日','1月10日','1月20日'],2,'所得税の特例は7月10日と翌年1月20日です。'],
+['年末調整で還付した分は？',['本人に返すだけ','その月に納める所得税からひく'],1,'還付した分は納付額からひいて調整します。'],
+['ひいた所得税が0円の月の納付書は？',['出さなくてよい','原則出す'],1,'税額がなくても計算書は提出するのが原則です。']]},
+
+{st:'中級ステージ4　1年の手続き',id:'Y4',t:'雇用保険の手続きいろいろ',s:'入る人・出す届け・給付',
+body:()=>`<div class="goal">ゴール：雇用保険に入る人を判断でき、主な届け出の期限が分かる。</div>
+<h3>雇用保険に入る人</h3>
+<div class="point">① 1週間の所定労働時間が<b>20時間以上</b>　② <b>31日以上</b>続けて雇う見込み<br>この2つを満たせば、パートでも入ります（昼間の学生は原則のぞく）。<br><b>令和10年（2028年）10月から</b>は「週10時間以上」に広がる予定です。</div>
+<table><tr><th>届け出</th><th>いつ</th><th>期限</th></tr>
+<tr><td>資格取得届</td><td>入社・条件を満たしたとき</td><td>翌月10日まで</td></tr>
+<tr><td>資格喪失届・離職証明書</td><td>退職・条件を外れたとき</td><td>次の日から10日以内（本人が離職票をほしいとき。59歳以上は必ず）</td></tr>
+<tr><td>転勤届</td><td>別の事業所へ移った</td><td>次の日から10日以内</td></tr>
+<tr><td>氏名変更</td><td>結婚などで名前がかわった</td><td>ほかの届けといっしょに出せばよい</td></tr></table>
+<h3>会社が手伝う給付</h3>
+<table><tr><th>給付</th><th>どんなとき</th></tr>
+<tr><td>育児休業給付</td><td>育児休業をとったとき（会社が賃金の記録を出して申請）</td></tr>
+<tr><td>介護休業給付</td><td>家族の介護で休業したとき</td></tr>
+<tr><td>高年齢雇用継続給付</td><td>60歳以降、給与が60歳時点より大きく下がったとき</td></tr>
+<tr><td>教育訓練給付</td><td>本人が指定の講座を受けたとき（本人が申請）</td></tr></table>
+<div class="caution">・パートの労働時間がふえて週20時間以上になったら、その時から加入。気づかずにほうっておくと、さかのぼって手続きと保険料が必要になります。<br>・<b>個人経営</b>の農林水産業で常時5人未満なら、雇用保険が任意になる場合があります（会社＝法人なら加入が必要）。<br>・届け出はハローワークへ。電子申請（e-Gov）もできます。</div>`,
+q:[['雇用保険に入る条件の組み合わせは？',['週20時間以上・31日以上の見込み','週30時間以上・1年以上の見込み','だれでも入る'],0,'週20時間以上、31日以上の雇用見込みです（2028年10月から週10時間以上の予定）。'],
+['雇用保険の資格取得届の期限は？',['5日以内','翌月10日まで','1か月以内'],1,'入社した月の翌月10日までにハローワークへ。'],
+['60歳の人が退職。離職証明書は？',['本人が希望しなければ出さない','必ず出す'],1,'59歳以上の人は、本人の希望にかかわらず離職証明書をつけます。'],
+['パートの週の時間が15時間から22時間にふえた（ずっと続く）。',['何もしない','その時から雇用保険に入る'],1,'条件を満たした時から加入するので、資格取得届を出します。']]},
+
+{st:'中級ステージ4　1年の手続き',id:'Y5',t:'有給休暇の管理',s:'何日あげる・年5日・管理簿',
+body:()=>`<div class="goal">ゴール：有給休暇の日数を数え、年5日の取得と管理簿をまちがえずに管理できる。</div>
+<p>農業の会社でも、<b>有給休暇のルールは全部かかります</b>（労働時間・休日のルールが外れても、有給は外れません）。</p>
+<h3>何日あげる？（週5日以上または週30時間以上の人）</h3>
+<table><tr><th>入社してから</th><td class="n">6か月</td><td class="n">1年6か月</td><td class="n">2年6か月</td><td class="n">3年6か月</td><td class="n">4年6か月</td><td class="n">5年6か月</td><td class="n">6年6か月〜</td></tr>
+<tr><th>日数</th><td class="n">10</td><td class="n">11</td><td class="n">12</td><td class="n">14</td><td class="n">16</td><td class="n">18</td><td class="n">20</td></tr></table>
+<p>条件：その期間の出勤日が<b>8割以上</b>。パートなど週の日数が少ない人は、日数に合わせて少なくなります（比例付与）。使わなかった分は<b>2年</b>で消えます（次の年までは持ちこせる）。</p>
+<div class="point"><b>年5日は会社の義務</b><br>1年に10日以上あげる人には、あげた日から1年以内に<b>5日以上</b>とってもらう必要があります。本人がとらないときは、会社が本人の希望を聞いて日にちを決めます。守らないと<b>30万円以下の罰金</b>の対象になります。</div>
+<h3>年次有給休暇管理簿</h3>
+<p>人ごとに<b>「基準日（あげた日）」「日数」「とった日（時季）」</b>を書いた管理簿を作り、<b>5年間（当分の間は3年間）</b>保存します。賃金台帳といっしょにしてもOK。</p>
+<h3>給与計算とのつながり</h3>
+<div class="caution">・有給の日は<b>欠勤控除しない</b>。月給の人はそのまま、日給・時給の人は1日分を払う。<br>・有給の日の金額は、就業規則で「通常の賃金」「平均賃金」などから決めておく（いちばん多いのは通常の賃金）。<br>・算定基礎届の支払基礎日数では、有給の日も<b>出勤日として数える</b>。</div>`,
+q:[['入社6か月・出勤率8割以上の正社員の有給は？',['5日','10日','20日'],1,'6か月で10日です。'],
+['年5日とらせる義務があるのは、どんな人？',['全員','1年に10日以上の有給をあげる人','正社員だけ'],1,'10日以上あげる人が対象。パートでも10日以上なら対象です。'],
+['年次有給休暇管理簿の保存期間は？',['1年','5年（当分の間3年）','ずっと'],1,'5年間、ただし当分の間は3年間です。'],
+['農業の会社でも有給休暇のルールはかかる？',['かかる','かからない'],0,'労基法41条で外れるのは労働時間・休憩・休日だけ。有給はかかります。']]}
+];
+YEAR_LESSONS.forEach(L=>L.c='中');
+LESSONS.splice(LESSONS.findIndex(L=>L.id==='M8'),0,...YEAR_LESSONS);
+LESSONS.find(L=>L.id==='M8').st='中級ステージ5　ひとり立ち';
+
+/* ===== 1年の流れ ===== */
+// [月, 給与まわりの仕事, 経理など（参考）]
+const YEAR=[
+['1月','・源泉徴収票を本人へ／給与支払報告書を市町村へ／法定調書合計表を税務署へ（すべて31日まで）<br>・納期の特例の所得税（7〜12月分）を20日まで<br>・新しい年の税額表に切りかえ（1月に支払う給与から）<br>・労働保険の延納3回目（31日まで）','償却資産の申告（31日まで）'],
+['2月','・協会けんぽの新しい料率が発表される → 確認','（個人事業なら）確定申告の準備'],
+['3月','・健康保険・介護保険の料率改定（3月分＝翌月徴収なら4月払いの給与から）<br>・36協定の更新を確認','（個人事業なら）確定申告 15日まで'],
+['4月','・雇用保険料率の改定（4月1日以後に締め日がくる給与から）<br>・新入社員の資格取得届（社保5日以内・雇用保険 翌月10日）<br>・昇給があれば月額変更の見張りを開始',''],
+['5月','・住民税の決定通知書がとどく → 本人用をわたす<br>・労働保険の年度更新の書類がとどく → 賃金の集計',''],
+['6月','・住民税を新しい金額に切りかえ（6月分は通知書どおり）<br>・住民税 納期の特例（12〜5月分）を10日まで<br>・年度更新（6月1日〜7月10日）',''],
+['7月','・算定基礎届（1日〜10日）<br>・年度更新・延納1回目（10日まで）<br>・納期の特例の所得税（1〜6月分）を10日まで<br>・夏の賞与 → 賞与支払届（5日以内）',''],
+['8月','・算定基礎の結果（決定通知）を確認',''],
+['9月','・新しい標準報酬月額を使う（9月分＝翌月徴収なら10月払いから）',''],
+['10月','・最低賃金の改定（10月ごろ）→ 時給・単価をチェック<br>・労働保険の延納2回目（31日まで）<br>・年末調整の書類を配る',''],
+['11月','・年末調整の書類を集めてチェック<br>・翌年の扶養控除等申告書を配る',''],
+['12月','・冬の賞与 → 賞与支払届（5日以内）<br>・年末調整（12月の給与で精算）<br>・住民税 納期の特例（6〜11月分）を10日まで',''],
+['毎月','・給与計算（勤怠の締め → 計算 → 先月と比べてチェック → 明細・振込）<br>・所得税・住民税を翌月10日までに納める（特例がなければ）<br>・社会保険料は翌月末に口座振替<br>・有給休暇の取得状況を確認（年5日）','帳簿づけ（会社の決算月によって決算・消費税の申告の時期がかわる）']];
+
+/* ===== 用語集 ===== */
+const WORDS=[
+['総支給額','会社が払うお給料の合計。基本給＋手当＋残業代＋通勤手当。'],
+['控除（こうじょ）','お給料から先にひいておくお金。社会保険料や税金。'],
+['差引支給額','手取り。総支給額 − 控除の合計。'],
+['標準報酬月額','健康保険・厚生年金の計算に使う「キリのいい月給」。等級で決まる。'],
+['等級','標準報酬月額の段階。健康保険は1〜50等級、厚生年金は1〜32等級。'],
+['算定基礎届（定時決定）','4〜6月の給与の平均から、毎年の標準報酬月額を決める届け。7月10日まで。'],
+['月額変更届（随時改定）','固定の給与がかわり、3か月平均が2等級以上かわったときに出す届け。'],
+['固定的賃金','基本給・役職手当・通勤手当など、毎月決まって払うもの。残業代はふくまない。'],
+['労使折半','保険料を会社と本人で半分ずつ払うこと。'],
+['子ども・子育て支援金','令和8年4月分から健康保険といっしょに集める新しいお金。労使折半。'],
+['介護保険（第2号）','40〜64歳の人が健康保険といっしょに払う。'],
+['標準賞与額','賞与の1,000円未満を切り捨てた額。賞与の社会保険料に使う。'],
+['非課税通勤手当','所得税がかからない通勤手当。電車・バスは月15万円まで。社会保険ではふくめる。'],
+['社会保険料等控除後の給与等の金額','総支給 − 非課税通勤手当 − 社会保険料。税額表を引くときの金額。'],
+['源泉徴収','会社が給与から所得税をひいて、本人のかわりに納めること。'],
+['源泉徴収税額表（月額表）','毎月の所得税を引く国税庁の表。令和9年1月から新しい表。'],
+['甲欄・乙欄','扶養控除等申告書を出した人は甲欄、出していない人は乙欄。'],
+['扶養親族等の数','税額表の列を決める人数。配偶者や扶養している子・親など。'],
+['防衛特別所得税','令和9年1月から始まる税。所得税の1%。復興特別所得税が2.1%→1.1%になるので合計は今までと同じ。'],
+['復興特別所得税','所得税の2.1%（令和9年から1.1%）。所得税といっしょにひく。'],
+['算出率の表','賞与の所得税の「率」を決める表。前月の給与（社保控除後）で見る。'],
+['特別徴収','住民税を会社が給与からひいて納めること。'],
+['普通徴収','住民税を本人が自分で払うこと。'],
+['特別徴収税額決定通知書','5月ごろ市町村からとどく、住民税の毎月の金額が書いてある紙。'],
+['年末調整','1年分の所得税を12月に精算すること。'],
+['給与所得控除','会社員の「必要経費」のようなもの。年収に応じて決まる。'],
+['基礎控除','だれでもひける控除。令和8・9年分は所得が低い人ほど多い（最大104万円）。'],
+['扶養控除等（異動）申告書','扶養している家族を会社に知らせる書類。甲欄の条件。'],
+['保険料控除申告書','生命保険・地震保険・iDeCoなどを書く年末調整の書類。'],
+['源泉徴収票','1年の給与と所得税を書いた紙。本人に1月31日までにわたす。'],
+['給与支払報告書','源泉徴収票と同じ内容を市町村に出すもの。住民税のもと。'],
+['納期の特例','10人未満の会社が、所得税・住民税を年2回にまとめて納められる制度。'],
+['賞与支払届','賞与を払ったら5日以内に年金事務所へ出す届け。'],
+['資格取得届・資格喪失届','入社・退職のときに、社会保険・雇用保険に出す届け。'],
+['労働保険の年度更新','労災保険と雇用保険の1年分の保険料を申告する手続き。6月1日〜7月10日。'],
+['割増賃金','時間外・深夜・休日に働いた分に上乗せして払うお給料。時間外1.25、深夜＋0.25、法定休日1.35。'],
+['除外賃金','残業代の単価に入れない手当。家族・通勤・別居・子女教育・住宅・臨時・1か月をこえるごとの賃金。'],
+['月平均所定労働時間','（365日−年間休日）×1日の所定労働時間÷12。残業代の単価を出すときに使う。'],
+['ノーワーク・ノーペイ','働かなかった時間の分はお給料を払わなくてよいという考え方。欠勤・遅刻控除のもと。'],
+['減給の制裁','罰としてお給料をへらすこと。1回は平均賃金1日分の半分まで、合計は月給の10分の1まで。'],
+['支払基礎日数','給与計算の対象になった日数。月給は暦日数（欠勤はひく）、日給・時給は出勤日数。算定では17日以上の月を使う。'],
+['保険者算定（年間平均）','4〜6月が毎年忙しい仕事などで、1年の平均で標準報酬月額を決める方法。本人の同意が必要。'],
+['法定調書合計表','源泉徴収票などの合計を書いて税務署に出す1枚。1月31日まで。'],
+['年次有給休暇管理簿','人ごとに有給をあげた日・日数・とった日を書く帳簿。5年（当分の間3年）保存。'],
+['給与所得・退職所得等の所得税徴収高計算書','源泉所得税を納めるときの納付書。税額0円でも原則提出。'],
+['延納','労働保険料を3回に分けて払うこと。7月10日・10月31日・1月31日。'],
+['給与所得者異動届出書','退職などで住民税の特別徴収をやめるとき市町村に出す届け。翌月10日まで。'],
+['最低賃金','これより低い時給にしてはいけない金額。都道府県ごとに毎年10月ごろ改定。愛知は令和8年10月1日から1,195円。']];
+
+/* ===== クイズの共通部品 ===== */
+const ALLQ=[];LESSONS.forEach(L=>L.q.forEach((q,i)=>ALLQ.push({id:L.id+'-'+i,lid:L.id,lt:L.t,c:L.c,q})));
+function qHTML(item,idx,mode){const[qt,opts]=item.q;
+  return `<div class="q" id="q-${mode}-${idx}" data-id="${item.id}"><div class="qt">Q${idx+1}. ${qt}</div>
+  ${opts.map((o,j)=>`<button class="opt" onclick="answer('${mode}',${idx},${j})">${o}</button>`).join('')}
+  <div class="exp"></div></div>`}
+let CUR={};
+function answer(mode,idx,j){const item=CUR[mode][idx],el=$(`q-${mode}-${idx}`);if(el.classList.contains('answered'))return;
+  const[,,ans,exp]=item.q,ok=j===ans;el.classList.add('answered');
+  el.querySelectorAll('.opt').forEach((b,k)=>{if(k===ans)b.classList.add('right');else if(k===j)b.classList.add('wrong')});
+  el.querySelector('.exp').innerHTML=`<span class="mark ${ok?'ok':'ng'}">${ok?'○ 正解！':'× ざんねん'}</span>${exp}<span class="tag">${item.lid} ${item.lt}</span>`;
+  if(ok)delete D.wrong[item.id];else D.wrong[item.id]=1;
+  item.res=ok;save();
+  if(mode==='lesson')checkLesson();
+  if(mode==='test')checkTest();
+  if(mode==='review')$('reviewCount')&&( $('reviewCount').textContent=Object.keys(D.wrong).length );
+}
+
+/* ===== レッスン画面 ===== */
+function renderList(){let h='',st='',c='';
+  LESSONS.forEach((L,i)=>{if(L.c!==c){c=L.c;const ls=LESSONS.filter(x=>x.c===c),dn=ls.filter(x=>D.done[x.id]).length;
+      h+=`<div class="card" style="margin-top:${c==='初'?0:22}px"><h2>${c==='初'?'📗 初級コース':'📘 中級コース'}（${dn}/${ls.length}）</h2><div class="note">${c==='初'?'給与計算の全体のしくみと、毎月の明細の作り方。':'残業代・欠勤控除、算定基礎届と月額変更、年末調整を1人で、法定調書、1年の手続き（年度更新・住民税・納付・雇用保険・有給）、法改正の調べ方。初級を終えてから進みましょう。'}</div></div>`}
+    if(L.st!==st){st=L.st;h+=`<div class="stage">${st}</div>`}
+    h+=`<div class="lesson-item ${D.done[L.id]?'done':''}" onclick="openLesson(${i})"><div class="no">${D.done[L.id]?'✓':i+1}</div><div class="t">${L.t}<small>${L.s}</small></div></div>`});
+  $('lessonList').innerHTML=h;$('lessonList').style.display='';$('lessonBody').style.display='none'}
+let curLesson=0;
+function openLesson(i){curLesson=i;const L=LESSONS[i];D.last=i;save();
+  CUR.lesson=L.q.map((q,k)=>({id:L.id+'-'+k,lid:L.id,lt:L.t,q}));
+  $('lessonBody').innerHTML=`<div class="card"><div class="note">${L.c==='中'?'中級コース・':'初級コース・'}${L.st}</div><h2>${i+1}. ${L.t}</h2>${L.body()}</div>
+  <div class="card"><h2>確認問題</h2><p class="note">全問正解でこのレッスンは完了です。まちがえたら「もう一度」でやり直せます。</p>
+  <div id="lq">${CUR.lesson.map((it,k)=>qHTML(it,k,'lesson')).join('')}</div><div id="lres"></div></div>
+  <div class="pager"><button class="btn gray" onclick="${i>0?`openLesson(${i-1})`:'renderList()'}">← ${i>0?'前へ':'一覧'}</button>
+  <button class="btn gray" onclick="renderList()">一覧</button>
+  <button class="btn" onclick="${i<LESSONS.length-1?`openLesson(${i+1})`:"go('test')"}">${i<LESSONS.length-1?'次へ →':'まとめテストへ →'}</button></div>`;
+  $('lessonList').style.display='none';$('lessonBody').style.display='';
+  if(document.querySelector('nav button.on').dataset.t!=='lessons')go('lessons',true);
+  window.scrollTo(0,0)}
+function checkLesson(){const its=CUR.lesson;if(its.some(x=>x.res===undefined))return;
+  const n=its.filter(x=>x.res).length;
+  if(n===its.length){D.done[LESSONS[curLesson].id]=1;save();$('lres').innerHTML=`<div class="point"><b>🎉 全問正解！レッスン完了です。</b></div>`}
+  else $('lres').innerHTML=`<div class="caution">${its.length}問中 ${n}問 正解。解説を読んでから、もう一度やってみましょう。</div><button class="btn" onclick="openLesson(${curLesson})">もう一度</button>`;
+  renderProg()}
+function openNext(){let i=LESSONS.findIndex(L=>!D.done[L.id]);if(i<0)i=D.last??0;openLesson(i)}
+
+/* ===== 進み具合 ===== */
+function renderProg(){const n=LESSONS.filter(L=>D.done[L.id]).length,t=LESSONS.length,pct=Math.round(n/t*100);
+  const n1=LESSONS.filter(L=>L.c==='初'&&D.done[L.id]).length,t1=LESSONS.filter(L=>L.c==='初').length,n2=n-n1,t2=t-t1,b2=D.best2||0;
+  const lv=n===t&&D.best>=80&&b2>=80?'🏆 プロ（初級・中級とも完了＋テスト合格）':n1===t1&&D.best>=80?(n2>=4?'中級の途中（標準報酬を自分で決められる）':'初級修了（明細を1人で作れる）'):n1>=13?'初級の終わり（明細が作れる）':n1>=8?'初級（社会保険が分かる）':n1>=3?'入門（しくみが分かる）':'スタート';
+  $('prog').innerHTML=`<div>レッスン ${n} / ${t} 完了（${pct}%）</div><div class="bar"><i style="width:${pct}%"></i></div>
+  <div class="note">初級 ${n1}/${t1}　中級 ${n2}/${t2}</div><div>いまのレベル：<b>${lv}</b></div><div class="note">計算ドリル：${D.drill.ok} / ${D.drill.n} 問正解　テスト最高：初級${D.best}点・中級${b2}点　復習待ち：${Object.keys(D.wrong).length}問</div>`}
+
+/* ===== まとめテスト ===== */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let testC='初';
+function startTest(c){testC=c||testC;CUR.test=shuffle(ALLQ.filter(x=>x.c===testC)).slice(0,20).map(x=>({...x}));
+  $('testArea').innerHTML=CUR.test.map((it,k)=>qHTML(it,k,'test')).join('')+'<div id="tres"></div>'}
+function checkTest(){const its=CUR.test;if(its.some(x=>x.res===undefined))return;
+  const sc=Math.round(its.filter(x=>x.res).length/its.length*100),k=testC==='中'?'best2':'best';if(sc>(D[k]||0))D[k]=sc;save();renderBest();renderProg();
+  $('tres').innerHTML=`<div class="${sc>=80?'point':'caution'}"><b>${sc}点</b>　${testC==='中'?'中級テスト：':'初級テスト：'}${sc>=80?'🎉 合格です！':'あと少し。まちがえた問題は「まちがい復習」にたまっています。'}</div><button class="btn" onclick="startTest();window.scrollTo(0,0)">もう一回</button>`}
+function renderBest(){$('testBest').textContent=`これまでの最高点：初級 ${D.best}点・中級 ${D.best2||0}点`}
+
+/* ===== まちがい復習 ===== */
+function renderReview(){const ids=Object.keys(D.wrong);CUR.review=ALLQ.filter(x=>ids.includes(x.id)).map(x=>({...x}));
+  $('reviewArea').innerHTML=CUR.review.length?`<p>のこり <b id="reviewCount">${ids.length}</b> 問</p>`+CUR.review.map((it,k)=>qHTML(it,k,'review')).join(''):'<p>まちがえた問題はありません。すばらしい！</p>'}
+
+/* ===== 計算ドリル ===== */
+const rnd=(a,b,step=1)=>Math.floor((Math.random()*(b-a)/step))*step+a;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const DRILLS={
+emp:{t:'雇用保険料',make(){const pay=rnd(150000,400000,100),com=pick([0,5000,8000,12000]),tot=pay+com;
+  return{q:`今月の支給：基本給と残業代 ${fmt(pay)}円、通勤手当 ${fmt(com)}円。農林水産業（本人${R.empE}/1000）。雇用保険料（本人分）は？`,a:half(tot*R.empE/1000),
+  exp:`通勤手当もふくめて ${fmt(tot)}円 × ${R.empE}/1000 ＝ ${(tot*R.empE/1000).toFixed(2)} → 端数ルールで <b>${fmt(half(tot*R.empE/1000))}円</b>`}}},
+health:{t:'健康保険料（介護あり・なし）',make(){const std=pick(STD.slice(10,36)),age=pick([28,35,42,51,58,63]),care=age>=40&&age<65,r=R.health+R.support+(care?R.care:0);
+  return{q:`標準報酬月額 ${fmt(std)}円、${age}歳。健康保険料（支援金・介護をふくむ本人分）は？`,a:half(std*r/100/2),
+  exp:`${care?'40〜64歳なので介護あり。':'40歳未満なので介護なし。'}料率 ${R.health}+${R.support}${care?'+'+R.care:''} ＝ ${r.toFixed(2)}%<br>${fmt(std)} × ${r.toFixed(2)}% ÷ 2 ＝ ${(std*r/100/2).toFixed(2)} → <b>${fmt(half(std*r/100/2))}円</b>`}}},
+pension:{t:'厚生年金保険料',make(){const std=pick(STD.slice(10,34));
+  return{q:`標準報酬月額 ${fmt(std)}円。厚生年金保険料（本人分）は？`,a:half(std*R.pension/100/2),exp:`${fmt(std)} × ${R.pension}% ÷ 2 ＝ <b>${fmt(half(std*R.pension/100/2))}円</b>`}}},
+std:{t:'標準報酬月額を決める',make(){const m=[0,0,0].map(()=>rnd(180000,420000,100)),avg=Math.floor((m[0]+m[1]+m[2])/3),s=stdOf(avg);
+  const i=UP.findIndex(u=>avg<u);
+  return{q:`4月 ${fmt(m[0])}円、5月 ${fmt(m[1])}円、6月 ${fmt(m[2])}円（通勤手当こみ）。算定基礎届での標準報酬月額は？<br><span class="note">ヒント：平均を出して、下の表で探す</span>`+
+   `<table>${[i-1,i,i+1].map(k=>`<tr><td>${fmt(k?UP[k-1]:0)}円以上 ${fmt(UP[k])}円未満</td><td class="n">${fmt(STD[k])}円</td></tr>`).join('')}</table>`,a:s,
+  exp:`平均 (${fmt(m[0])}+${fmt(m[1])}+${fmt(m[2])}) ÷ 3 ＝ ${fmt(avg)}円（1円未満切り捨て） → ${fmt(UP[i-1])}円以上 ${fmt(UP[i])}円未満なので <b>${fmt(s)}円</b>`}}},
+taxable:{t:'課税対象額（税額表を引く金額）',make(){const pay=rnd(180000,380000,1000),com=pick([5000,10000,15000]),tot=pay+com,std=stdOf(tot),
+  h=half(std*(R.health+R.support)/100/2),p=half(std*R.pension/100/2),e=half(tot*R.empE/1000),soc=h+p+e;
+  return{q:`総支給 ${fmt(tot)}円（うち通勤手当 ${fmt(com)}円）。健康保険 ${fmt(h)}円、厚生年金 ${fmt(p)}円、雇用保険 ${fmt(e)}円。所得税の税額表を引くための金額は？`,a:tot-com-soc,
+  exp:`${fmt(tot)} − 通勤 ${fmt(com)} − 社保 (${fmt(h)}+${fmt(p)}+${fmt(e)}＝${fmt(soc)}) ＝ <b>${fmt(tot-com-soc)}円</b>`}}},
+net:{t:'差引支給額（手取り）',make(){const tot=rnd(200000,400000,1000),soc=Math.round(tot*0.15),it=rnd(3000,12000,10),j=rnd(5000,20000,100);
+  return{q:`総支給 ${fmt(tot)}円、社会保険料の合計 ${fmt(soc)}円、所得税 ${fmt(it)}円、住民税 ${fmt(j)}円。差引支給額は？`,a:tot-soc-it-j,
+  exp:`${fmt(tot)} − ${fmt(soc)} − ${fmt(it)} − ${fmt(j)} ＝ <b>${fmt(tot-soc-it-j)}円</b>`}}},
+bonus:{t:'賞与の社会保険料',make(){const b=rnd(150000,800000,1),sb=Math.floor(b/1000)*1000,age=pick([30,45]),care=age>=40,r=R.health+R.support+(care?R.care:0),
+  h=half(sb*r/100/2),p=half(sb*R.pension/100/2);
+  return{q:`賞与 ${fmt(b)}円、${age}歳。健康保険（支援金${care?'・介護':''}こみ）と厚生年金の本人分の<b>合計</b>は？`,a:h+p,
+  exp:`標準賞与額は1,000円未満切り捨てで ${fmt(sb)}円<br>健康保険 ${fmt(sb)}×${r.toFixed(2)}%÷2＝${fmt(h)}円<br>厚生年金 ${fmt(sb)}×${R.pension}%÷2＝${fmt(p)}円<br>合計 <b>${fmt(h+p)}円</b>`}}},
+full:{t:'明細を全部つくる（最終問題）',make(){const base=rnd(180000,320000,1000),ot=rnd(0,40000,100),com=pick([0,6000,10000,14000]),tot=base+ot+com,
+  age=pick([26,33,44,57]),care=age>=40,dep=pick([0,0,1,2]),std=stdOf(base+com+20000),r=R.health+R.support+(care?R.care:0),
+  h=half(std*r/100/2),p=half(std*R.pension/100/2),e=half(tot*R.empE/1000),soc=h+p+e,tx=tot-com-soc,it=taxMonthly(tx,dep),j=rnd(0,18000,100),net=tot-soc-it-j;
+  return{q:`${age}歳・扶養${dep}人・標準報酬月額 ${fmt(std)}円・農林水産業。<br>基本給 ${fmt(base)}円、残業 ${fmt(ot)}円、通勤手当 ${fmt(com)}円。住民税（通知書）${fmt(j)}円。<br>所得税は課税対象額を出したら「税額表の額」として <b>${fmt(it)}円</b> を使ってください。<br><b>差引支給額は？</b>`,a:net,
+  exp:`<table><tr><td>総支給</td><td class="n">${fmt(tot)}</td></tr><tr><td>健康保険（${r.toFixed(2)}%÷2${care?'・介護あり':''}）</td><td class="n">${fmt(h)}</td></tr><tr><td>厚生年金</td><td class="n">${fmt(p)}</td></tr><tr><td>雇用保険（${fmt(tot)}×${R.empE}/1000）</td><td class="n">${fmt(e)}</td></tr><tr><td>課税対象額</td><td class="n">${fmt(tx)}</td></tr><tr><td>所得税（甲欄${dep}人）</td><td class="n">${fmt(it)}</td></tr><tr><td>住民税</td><td class="n">${fmt(j)}</td></tr><tr class="tot"><td>差引支給額</td><td class="n">${fmt(net)}</td></tr></table>`}}}};
+/* ===== 中級ドリル ===== */
+Object.values(DRILLS).forEach(d=>d.c='初');
+Object.assign(DRILLS,{
+wari:{c:'中',t:'残業代（割増賃金）',make(){const base=rnd(190000,300000,1000),yaku=pick([0,5000,10000,20000]),kazoku=pick([0,10000,15000]),com=pick([6000,10000]),
+  kyu=pick([96,105,110,120]),h=pick([7.5,8]),mh=(365-kyu)*h/12,unit=Math.round((base+yaku)/mh),ot=rnd(5,40),sn=rnd(0,4),hol=pick([0,0,8]),
+  a=Math.round(unit*1.25*ot),b=Math.round(unit*0.25*sn),c=Math.round(unit*1.35*hol);
+  return{q:`基本給 ${fmt(base)}円・役職手当 ${fmt(yaku)}円・家族手当 ${fmt(kazoku)}円・通勤手当 ${fmt(com)}円。年間休日${kyu}日、1日${h}時間。<br>時間外 ${ot}時間（うち深夜 ${sn}時間）、法定休日 ${hol}時間。割増賃金の合計は？<br><span class="note">単価・各項目の円未満は四捨五入</span>`,a:a+b+c,
+  exp:`平均の所定労働時間 (365−${kyu})×${h}÷12 ＝ ${mh.toFixed(2)}時間<br>単価 (${fmt(base)}＋${fmt(yaku)})÷${mh.toFixed(2)} ＝ ${fmt(unit)}円（家族・通勤手当はのぞく）<br>時間外 ${fmt(unit)}×1.25×${ot}＝${fmt(a)}<br>深夜 ${fmt(unit)}×0.25×${sn}＝${fmt(b)}<br>休日 ${fmt(unit)}×1.35×${hol}＝${fmt(c)}<br>合計 <b>${fmt(a+b+c)}円</b>`}}},
+kekkin:{c:'中',t:'欠勤控除',make(){const pay=rnd(180000,320000,1000),kyu=pick([96,105,110,120]),days=(365-kyu)/12,d=Math.floor(pay/days),n=rnd(1,4);
+  return{q:`月給 ${fmt(pay)}円（控除の対象になる部分）。年間休日${kyu}日。就業規則は「月給÷1か月平均の所定労働日数×欠勤日数（1日分の円未満切り捨て）」。欠勤 ${n}日。ひく額は？`,a:d*n,
+  exp:`平均の所定労働日数 (365−${kyu})÷12 ＝ ${days.toFixed(2)}日<br>1日分 ${fmt(pay)}÷${days.toFixed(2)} ＝ ${fmt(d)}円<br>${fmt(d)}×${n} ＝ <b>${fmt(d*n)}円</b>`}}},
+santei:{c:'中',t:'算定基礎届（17日未満の月あり）',make(){const m=[0,0,0].map(()=>rnd(180000,400000,100)),dd=[0,0,0].map(()=>pick([18,19,20,21,22,15,16])),use=[0,1,2].filter(i=>dd[i]>=17);
+  if(!use.length){dd[0]=20;use.push(0)}const avg=Math.floor(use.reduce((s,i)=>s+m[i],0)/use.length),s=stdOf(avg);
+  return{q:`日給の人。4月 ${fmt(m[0])}円（出勤${dd[0]}日）、5月 ${fmt(m[1])}円（${dd[1]}日）、6月 ${fmt(m[2])}円（${dd[2]}日）。標準報酬月額は？`,a:s,
+  exp:`17日以上の月だけ使う → ${use.map(i=>(i+4)+'月').join('・')}<br>平均 ${fmt(avg)}円 → <b>${fmt(s)}円</b>`}}},
+getsuhen:{c:'中',t:'月額変更の判定',make(){const ni=rnd(14,30),now=STD[ni],up=pick([8000,15000,25000,40000,-30000]),m=[0,0,0].map(()=>Math.max(100000,now+up+rnd(-12000,12000,100))),
+  avg=Math.floor((m[0]+m[1]+m[2])/3),s=stdOf(avg),nj=STD.indexOf(s),diff=nj-ni,ok=Math.abs(diff)>=2&&Math.sign(diff)===Math.sign(up);
+  return{q:`今の標準報酬月額 ${fmt(now)}円。基本給が ${up>0?fmt(up)+'円 上がった':fmt(-up)+'円 下がった'}（固定的賃金の変動）。その後3か月：${m.map(fmt).join('円・')}円（どの月も17日以上）。<br>4か月目からの標準報酬月額は？（変更しないなら今の額）`,a:ok?s:now,
+  exp:`平均 ${fmt(avg)}円 → ${fmt(s)}円。今は${ni+1}等級、平均は${nj+1}等級で ${diff>0?'+':''}${diff}等級。<br>${ok?'2等級以上・向きも同じ → <b>月額変更する：'+fmt(s)+'円</b>':Math.abs(diff)<2?'2等級未満 → <b>変更しない：'+fmt(now)+'円</b>':'固定給の変化と向きが逆 → <b>変更しない：'+fmt(now)+'円</b>'}`}}},
+seiho:{c:'中',t:'生命保険料控除（新制度）',make(){const a=rnd(0,140000,100),b=rnd(0,90000,100),c=rnd(0,100000,100),x=seiho(a),y=seiho(b),z=seiho(c);
+  return{q:`新制度の保険料（1年）：一般 ${fmt(a)}円、介護医療 ${fmt(b)}円、個人年金 ${fmt(c)}円。生命保険料控除の合計は？`,a:Math.min(120000,x+y+z),
+  exp:`一般 ${fmt(x)}・介護医療 ${fmt(y)}・個人年金 ${fmt(z)}（2万以下全額／4万以下÷2＋1万／8万以下÷4＋2万／超えたら4万、端数切り上げ）<br>合計 <b>${fmt(Math.min(120000,x+y+z))}円</b>（上限12万円）`}}},
+nencho:{c:'中',t:'年末調整の年税額',make(){const pay=rnd(2700000,4700000,1000),soc=Math.round(pay*0.15),sh=pick([0,20000,32500,40000]),ji=pick([0,5000,12000]),gs=kyuyoShotoku(pay),
+  dep=pick([0,0,1]),fu=dep*380000,ded=soc+sh+ji+990000+fu,kz=Math.max(0,Math.floor((gs-ded)/1000)*1000),zei=rateTax(kz),nen=Math.floor(zei*1.021/100)*100;
+  return{q:`令和8年分。年収 ${fmt(pay)}円（給与だけ）、社会保険料 ${fmt(soc)}円、生命保険料控除 ${fmt(sh)}円、地震保険料控除 ${fmt(ji)}円、一般の扶養親族 ${dep}人。<br>年税額（102.1%後・100円未満切り捨て）は？<br><span class="note">給与所得：収入÷4（千円未満切り捨て）＝A、360万円以下は A×2.8−80,000、こえたら A×3.2−440,000。基礎控除は99万円。</span>`,a:nen,
+  exp:`給与所得 ${fmt(gs)}<br>所得控除 ${fmt(soc)}＋${fmt(sh)}＋${fmt(ji)}＋990,000${fu?'＋扶養'+fmt(fu):''} ＝ ${fmt(ded)}<br>課税所得 ${fmt(kz)}（千円未満切り捨て）<br>所得税 ${fmt(zei)} → ×102.1% → <b>${fmt(nen)}円</b>`}}}
+});
+
+Object.assign(DRILLS,{
+roho:{c:'中',t:'年度更新の労働保険料',make(){const n=rnd(3,9),w=rnd(n*2400000,n*4200000,1000),r=13+9.5+R.empE,ro=Math.floor(w*13/1000),ko=Math.floor(w*(9.5+R.empE)/1000);
+  return{q:`去年度（4月〜3月）に払った賃金の合計 ${fmt(w)}円（全員が雇用保険に加入）。労災保険 13/1000、雇用保険 ${9.5+R.empE}/1000（会社9.5＋本人${R.empE}）。確定保険料（労災＋雇用）の合計は？<br><span class="note">労災・雇用それぞれ円未満切り捨て。一般拠出金はのぞく</span>`,a:ro+ko,
+  exp:`労災 ${fmt(w)}×13/1000＝${fmt(ro)}<br>雇用 ${fmt(w)}×${9.5+R.empE}/1000＝${fmt(ko)}<br>合計 <b>${fmt(ro+ko)}円</b>`}}},
+yukyu:{c:'中',t:'有給休暇の日数',make(){const T=[[6,10],[18,11],[30,12],[42,14],[54,16],[66,18],[78,20]],k=rnd(0,9),mo=k<7?T[k][0]:6+12*rnd(7,20),y=Math.floor(mo/12),m=mo%12,d=(T.filter(t=>t[0]<=mo).pop()||[0,0])[1];
+  return{q:`週5日勤務の正社員。入社してから ${y?y+'年':''}${m?m+'か月':''}たった日に、新しく有給休暇をあげる（出勤率8割以上）。何日？<br><span class="note">日数を数字で入力</span>`,a:d,
+  exp:`6か月10日→1年6か月11日→2年6か月12日→3年6か月14日→4年6か月16日→5年6か月18日→6年6か月以降20日。<b>${d}日</b>`}}}
+});
+let DQ=null;
+function newDrill(){const k=$('drillType').value;DQ=DRILLS[k].make();
+  $('drillQ').innerHTML=`<div class="q"><div class="qt">${DQ.q}</div><div class="drill-ans"><input type="number" inputmode="numeric" id="dAns" placeholder="答え（円）"><button class="btn" onclick="checkDrill()">答え合わせ</button></div><div id="dExp"></div></div>`;
+  $('dAns').onkeydown=e=>{if(e.key==='Enter')checkDrill()}}
+function checkDrill(){if(!DQ||DQ.checked)return;const v=Number($('dAns').value);if($('dAns').value==='')return;
+  DQ.checked=1;const ok=v===DQ.a;D.drill.n++;if(ok)D.drill.ok++;save();
+  $('dExp').innerHTML=`<div class="${ok?'point':'caution'}" style="margin-top:10px"><span class="mark ${ok?'ok':'ng'}">${ok?'○ 正解！':'× 正解は '+fmt(DQ.a)+'円'}</span><br>${DQ.exp}</div><button class="btn" onclick="newDrill()">次の問題</button>`;
+  $('drillScore').textContent=`これまで：${D.drill.ok} / ${D.drill.n} 問正解`}
+
+/* ===== 画面切りかえ ===== */
+function go(t,keep){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===t));
+  if(t==='lessons'&&!keep)renderList();if(t==='review')renderReview();if(t==='home')renderProg();window.scrollTo(0,0)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+
+$('bigFlow').innerHTML=bigFlow();
+$('drillType').innerHTML=[['初','初級'],['中','中級']].map(([c,n])=>`<optgroup label="${n}">`+Object.entries(DRILLS).filter(([,d])=>d.c===c).map(([k,d])=>`<option value="${k}">${d.t}</option>`).join('')+'</optgroup>').join('');
+$('drillType').onchange=newDrill;newDrill();
+$('drillScore').textContent=D.drill.n?`これまで：${D.drill.ok} / ${D.drill.n} 問正解`:'';
+$('yearTable').innerHTML='<table class="cal"><tr><th>月</th><th>給与まわりの仕事</th></tr>'+YEAR.map(([m,s,o])=>`<tr><td>${m}</td><td>${s}${o?`<div class="note" style="margin-top:4px">📒 経理など（参考）：${o}</div>`:''}</td></tr>`).join('')+'</table>'+
+  '<p class="note">各仕事のくわしい説明は、中級コースのステージ4「1年の手続き」にあります。経理（帳簿・決算・消費税・償却資産）はこのページの対象外です。税理士さんと時期を確認しましょう。</p>';
+function renderWords(){const k=$('wordSearch').value.trim();$('wordList').innerHTML=WORDS.filter(([w,d])=>!k||w.includes(k)||d.includes(k)).map(([w,d])=>`<div class="term"><b>${w}</b><br>${d}</div>`).join('')||'<p class="note">見つかりません</p>'}
+$('wordSearch').oninput=renderWords;renderWords();
+renderProg();renderBest();
+</script>
+</body>
+</html>
