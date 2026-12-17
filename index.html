@@ -193,7 +193,7 @@ table.bt tr:hover td.nm{background:#fff8f0}
 </div>
 <div class="row">
 <div><label>手当（課税）</label><input id="m_allow" type="number" inputmode="numeric" data-save placeholder="0"></div>
-<div></div>
+<div><label>有給の支給額</label><input id="m_yupay" type="number" inputmode="numeric" data-save placeholder="0"></div>
 </div>
 <div class="row">
 <div><label>タイムカードの基本給（取込額）</label><input id="m_tcbase" type="number" inputmode="numeric" data-save placeholder="なし"></div>
@@ -758,26 +758,26 @@ function hrs(s){s=String(s||'').trim().replace(/[：]/g,':').replace(/[０-９�
   const m=s.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]+(+m[2])/60;const x=parseFloat(s.replace(/,/g,''));return isNaN(x)?0:x}
 // 時給・月給・時間から課税支給額（m_pay）を作る。時給も月給も取込額もない人は手入力の m_pay のまま
 function applyParts(){
-  const w=v('m_wage'),sal=v('m_salary'),rh=hrs($('m_regh').value),oh=hrs($('m_oth').value),al=v('m_allow'),tb=$('m_tcbase').value.trim(),to=$('m_tcot').value.trim();
+  const w=v('m_wage'),sal=v('m_salary'),rh=hrs($('m_regh').value),oh=hrs($('m_oth').value),al=v('m_allow'),yu=v('m_yupay'),tb=$('m_tcbase').value.trim(),to=$('m_tcot').value.trim();
   if(!(w>0||sal>0||tb!==''||to!==''))return null;
   const base=tb!==''?(+tb||0):(sal>0?sal:Math.round(rh*w));
   const ot=to!==''?(+to||0):Math.round(oh*w*(S.otRate||1));
-  $('m_pay').value=base+ot+al;
-  return{base,ot,al,rh,oh,tcB:tb!=='',tcO:to!==''};
+  $('m_pay').value=base+ot+al+yu;
+  return{base,ot,al,yu,rh,oh,tcB:tb!=='',tcO:to!==''};
 }
-const PARTS=['m_wage','m_salary','m_regh','m_oth','m_allow','m_tcbase','m_tcot'];
+const PARTS=['m_wage','m_salary','m_regh','m_oth','m_allow','m_yupay','m_tcbase','m_tcot'];
 PARTS.forEach(id=>$(id).addEventListener('input',()=>{if(applyParts()){localStorage.setItem('kk_in_m_pay',$('m_pay').value);empSync();recalc()}}));
 ['m_wage','m_salary','m_regh','m_oth'].forEach(id=>$(id).addEventListener('input',()=>{ // 時間・時給を手で直したら取込額は使わない
   if($('m_tcbase').value||$('m_tcot').value){$('m_tcbase').value='';$('m_tcot').value='';localStorage.setItem('kk_in_m_tcbase','');localStorage.setItem('kk_in_m_tcot','');applyParts();localStorage.setItem('kk_in_m_pay',$('m_pay').value);empSync();recalc()}}));
 
 const BIN=[ // 入力列
   ['m_wage','時給'],['m_salary','月給'],['m_regh','定時内<br>時間','h'],['m_oth','残業<br>時間','h'],
-  ['@base','基本給'],['@ot','残業代'],['m_allow','手当<br>(課税)'],['m_commute','通勤手当<br>(非課税)'],['@total','総支給'],
+  ['@base','基本給'],['@ot','残業代'],['m_allow','手当<br>(課税)'],['m_yupay','有給<br>支給額'],['m_commute','通勤手当<br>(非課税)'],['@total','総支給'],
   ['@h','健保・介護<br>支援金'],['@p','厚生<br>年金'],['@e','雇用<br>保険'],['@tax','所得税'],['m_jumin','住民税'],
   ['m_zappi','雑費'],['m_house','住居費'],['m_util','光熱費'],['m_other','その他<br>控除'],['@ded','控除<br>合計'],['@net','差引支給'],
   ['m_age','年齢'],['m_dep','扶養<br>人数','s'],['m_std','標準報酬<br>月額'],['m_koyo','雇用<br>保険'],['m_otsu','乙欄']];
 const AGES=[['u40','40歳未満'],['40','40〜64'],['65','65〜69'],['70','70〜74'],['75','75〜']];
-const SUMK=['base','ot','al','com','total','h','p','e','tax','jum','zap','house','util','oth','ded','net'];
+const SUMK=['base','ot','al','yu','com','total','h','p','e','tax','jum','zap','house','util','oth','ded','net'];
 let BT=[];
 function btVal(m,id){const d=m.data||{};return d[id]!==undefined?d[id]:DEFV[id]}
 function batchCalc(){
@@ -787,7 +787,7 @@ function batchCalc(){
     if(ymEl&&$('bt_ym').value)ymEl.value=$('bt_ym').value;
     const pt=applyParts();if(pt)m.data.m_pay=$('m_pay').value;
     const r=calcMonth();
-    return Object.assign(r,{m,pt,base:pt?pt.base:r.pay,ot:pt?pt.ot:0,al:pt?pt.al:0})});
+    return Object.assign(r,{m,pt,base:pt?pt.base:r.pay,ot:pt?pt.ot:0,al:pt?pt.al:0,yu:pt?pt.yu:0})});
   if(cur){putVals(cur.data,true)}else putVals(keep,false);
   if(ymEl)ymEl.value=ymKeep;
   saveEmps();recalc();return BT;
@@ -849,13 +849,13 @@ function parseTC(txt){
       reg:find(/(定時|所定|通常).*(時間|h)|^定時内$|regH/i),
       ot:head.findIndex(x=>/((残業|延長|時間外).*(時間|h))|^残業$|^延長$|otH/i.test(x)&&!/代|手当|円|額/.test(x)),
       base:find(/基本|^base$/i),otp:head.findIndex(x=>/(残業|延長|時間外).*(代|手当|額|円)|otPay/i.test(x)),
-      start:find(/開始|期間|start/i)};
-  }else{col={name:0,reg:1,ot:2,wage:-1,base:-1,otp:-1,start:-1};body=lines}
+      start:find(/開始|期間|start/i),yupay:find(/有給.*(支給|額|円)/)};
+  }else{col={name:0,reg:1,ot:2,wage:-1,base:-1,otp:-1,start:-1,yupay:-1};body=lines}
   const num=s=>{s=String(s||'').replace(/[,円\s]/g,'');return s===''?'':s};
   const rows=[];
   body.forEach(l=>{const c=split(l).map(x=>x.trim());const name=c[col.name];if(!name||!normName(name))return;
     rows.push({name:name.trim(),wage:col.wage>=0?num(c[col.wage]):'',reg:col.reg>=0?(c[col.reg]||''):'',ot:col.ot>=0?(c[col.ot]||''):'',
-      base:col.base>=0?num(c[col.base]):'',otp:col.otp>=0?num(c[col.otp]):'',start:col.start>=0?c[col.start]:''})});
+      base:col.base>=0?num(c[col.base]):'',otp:col.otp>=0?num(c[col.otp]):'',yupay:col.yupay>=0?num(c[col.yupay]):null,start:col.start>=0?c[col.start]:''})});
   return{rows,col};
 }
 $('bt_import').onclick=()=>{
@@ -870,7 +870,7 @@ $('bt_import').onclick=()=>{
     if(!m.data)m.data={};
     if(r.wage!=='')m.data.m_wage=r.wage;
     m.data.m_regh=r.reg;m.data.m_oth=r.ot;
-    m.data.m_tcbase=r.base;m.data.m_tcot=r.otp;
+    m.data.m_tcbase=r.base;m.data.m_tcot=r.otp;if(r.yupay!==null)m.data.m_yupay=r.yupay;
     n++});
   saveEmps();renderEmp();renderBatch();
   $('bt_msg').innerHTML=`${n}人分を取り込みました。`+(added.length?`<br>新しく追加した人：${added.map(esc).join('、')}（年齢・扶養・住民税などを表の右側で入れてください）`:'')+(dup?`<br>同じ人の行が複数あったので、新しい期間の行を使いました（${dup}行は使っていません）。`:'');
@@ -878,7 +878,7 @@ $('bt_import').onclick=()=>{
 $('bt_clearm').onclick=e=>{const b=e.target;
   if(!b.dataset.armed){b.dataset.armed='1';b.textContent='もう一度押すと消します';setTimeout(()=>{delete b.dataset.armed;b.textContent='今月の時間を全員分消す'},3000);return}
   delete b.dataset.armed;b.textContent='今月の時間を全員分消す';
-  EMP.forEach(m=>{if(!m.data)m.data={};['m_regh','m_oth','m_tcbase','m_tcot'].forEach(k=>m.data[k]='')});
+  EMP.forEach(m=>{if(!m.data)m.data={};['m_regh','m_oth','m_tcbase','m_tcot','m_yupay'].forEach(k=>m.data[k]='')});
   const cur=curEmp();if(cur)putVals(cur.data,true);saveEmps();renderBatch();toast('定時内・残業の時間と取込額を消しました（時給・控除は残っています）')};
 $('bt_addnames').onclick=()=>{let n=0,skip=[];
   $('bt_names').value.split('\n').forEach(l=>{const c=l.split(/\t|,|、/).map(x=>x.trim());if(!c[0])return;
@@ -889,9 +889,9 @@ $('bt_addnames').onclick=()=>{let n=0,skip=[];
   toast(n+'人を追加しました'+(skip.length?`（${skip.length}人は登録済み）`:''))};
 $('bt_copy').onclick=()=>{if(!EMP.length){toast('従業員が登録されていません');return}
   batchCalc();
-  const head=['氏名','時給','月給','定時内時間','残業時間','基本給','残業代','手当(課税)','通勤手当','総支給','健保・介護・支援金','厚生年金','雇用保険','社保合計','課税対象','所得税','住民税','雑費','住居費','光熱費','その他控除','控除合計','差引支給額'];
-  const L=BT.map(r=>{const d=r.m.data;return[r.m.name,d.m_wage||'',d.m_salary||'',d.m_regh||'',d.m_oth||'',r.base,r.ot,r.al,r.com,r.total,r.h,r.p,r.e,r.soc,r.A,r.tax===null?'乙欄':r.tax,r.jum,r.zap,r.house,r.util,r.oth,r.ded,r.net]});
-  const T=['合計','','','','',...[5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22].map(i=>L.reduce((a,x)=>a+(+x[i]||0),0))];
+  const head=['氏名','時給','月給','定時内時間','残業時間','基本給','残業代','手当(課税)','有給支給額','通勤手当','総支給','健保・介護・支援金','厚生年金','雇用保険','社保合計','課税対象','所得税','住民税','雑費','住居費','光熱費','その他控除','控除合計','差引支給額'];
+  const L=BT.map(r=>{const d=r.m.data;return[r.m.name,d.m_wage||'',d.m_salary||'',d.m_regh||'',d.m_oth||'',r.base,r.ot,r.al,r.yu,r.com,r.total,r.h,r.p,r.e,r.soc,r.A,r.tax===null?'乙欄':r.tax,r.jum,r.zap,r.house,r.util,r.oth,r.ded,r.net]});
+  const T=['合計','','','','',...[5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23].map(i=>L.reduce((a,x)=>a+(+x[i]||0),0))];
   copyText([`支給年月\t${$('bt_ym').value}`,head.join('\t'),...L.map(x=>x.join('\t')),T.join('\t')].join('\n'),'全員分（'+L.length+'人）をコピーしました')};
 $('bt_print').onclick=()=>{if(!EMP.length){toast('従業員が登録されていません');return}
   batchCalc();
@@ -901,7 +901,7 @@ $('bt_print').onclick=()=>{if(!EMP.length){toast('従業員が登録されてい
     return `<div class="bslip"><h3>${title}　${esc(r.m.name)} 様</h3><table>
 <tr>${c('定時内時間',d.m_regh||'')}${c('残業時間',d.m_oth||'')}${c('時給',fmt(+d.m_wage||0))}</tr>
 <tr>${c('基本給',fmt(r.base))}${c('残業代',fmt(r.ot))}${c('手当',fmt(r.al))}</tr>
-<tr>${c('通勤手当',fmt(r.com))}${c('総支給',fmt(r.total))}<td></td><td></td></tr>
+<tr>${c('有給',fmt(r.yu))}${c('通勤手当',fmt(r.com))}${c('総支給',fmt(r.total))}</tr>
 <tr>${c('健康保険等',fmt(r.h))}${c('厚生年金',fmt(r.p))}${c('雇用保険',fmt(r.e))}</tr>
 <tr>${c('所得税',r.tax===null?'乙欄':fmt(r.tax))}${c('住民税',fmt(r.jum))}${c('雑費',fmt(r.zap))}</tr>
 <tr>${c('住居費',fmt(r.house))}${c('光熱費',fmt(r.util))}${c('その他控除',fmt(r.oth))}</tr>
